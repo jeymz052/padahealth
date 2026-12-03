@@ -41,7 +41,7 @@ const STEPS = [
   { num: 1, label: "Consultation" },
   { num: 2, label: "Doctor" },
   { num: 3, label: "Schedule" },
-  { num: 4, label: "Reason & Files" },
+  { num: 4, label: "Chief Complaints & Labs" },
   { num: 5, label: "Pay & Confirm" },
 ] as const;
 
