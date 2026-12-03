@@ -196,7 +196,7 @@ create table public.doctor_profiles (
   bio text,
   years_of_experience integer check (years_of_experience >= 0),
   supports_chat boolean not null default true,
-  supports_video boolean not null default false,
+  supports_video boolean not null default true,
   is_available boolean not null default true,
   is_accepting_patients boolean not null default true,
   created_at timestamptz not null default now(),

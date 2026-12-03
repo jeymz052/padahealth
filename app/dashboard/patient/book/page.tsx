@@ -9,6 +9,7 @@ import BookConsultationPageView from "@/components/dashboard/BookConsultationPag
 import type {
   ConsultationTypeOption,
   DoctorOption,
+  PaymentMethodOption,
 } from "@/lib/types/dashboard";
 
 async function BookConsultationContent() {
@@ -25,6 +26,7 @@ async function BookConsultationContent() {
     { data: consultationTypes },
     { data: settingsRow },
     { data: patientProfile },
+    { data: paymentMethods },
   ] = await Promise.all([
     supabase
       .from("doctor_profiles")
@@ -56,6 +58,13 @@ async function BookConsultationContent() {
       .select("existing_medical_conditions, allergies, current_medications")
       .eq("user_id", profile.id)
       .maybeSingle(),
+    supabase
+      .from("payment_methods")
+      .select(
+        "id, name, account_name, account_number, instructions, qr_code_url, is_active, sort_order"
+      )
+      .eq("is_active", true)
+      .order("sort_order", { ascending: true }),
   ]);
 
   const fallbackTypes: ConsultationTypeOption[] = [
@@ -113,6 +122,7 @@ async function BookConsultationContent() {
       }
       medCertFee={Number(settingsRow?.medical_certificate_fee ?? 200)}
       defaultMedicalHistory={defaultHistory}
+      paymentMethods={(paymentMethods as PaymentMethodOption[]) ?? []}
     />
   );
 }

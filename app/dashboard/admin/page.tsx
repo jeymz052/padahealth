@@ -10,6 +10,7 @@ import type {
   AdminDashboardStats,
   AppointmentRow,
   DoctorPerformanceRow,
+  PaymentMethodOption,
 } from "@/lib/types/dashboard";
 
 const EMPTY_STATS: AdminDashboardStats = {
@@ -36,6 +37,7 @@ async function AdminDashboardContent() {
     { data: appointments },
     { data: statsRow },
     { data: doctorPerfRows },
+    { data: paymentMethodRows },
   ] = await Promise.all([
     supabase
       .from("appointments")
@@ -53,6 +55,9 @@ async function AdminDashboardContent() {
         chief_complaint,
         total_amount,
         payment_status,
+        payment_method_name,
+        payment_reference_number,
+        payment_proof_url,
         medical_certificate_requested,
         patient:profiles!appointments_patient_id_fkey(full_name, email),
         doctor:doctor_profiles!appointments_doctor_id_fkey(
@@ -66,6 +71,12 @@ async function AdminDashboardContent() {
       .limit(50),
     supabase.from("admin_dashboard_stats").select("*").maybeSingle(),
     supabase.from("doctor_performance_stats").select("*"),
+    supabase
+      .from("payment_methods")
+      .select(
+        "id, name, account_name, account_number, instructions, qr_code_url, is_active, sort_order"
+      )
+      .order("sort_order", { ascending: true }),
   ]);
 
   return (
@@ -74,6 +85,7 @@ async function AdminDashboardContent() {
       appointments={(appointments as unknown as AppointmentRow[]) ?? []}
       stats={(statsRow as AdminDashboardStats) ?? EMPTY_STATS}
       doctorPerformance={(doctorPerfRows as DoctorPerformanceRow[]) ?? []}
+      paymentMethods={(paymentMethodRows as PaymentMethodOption[]) ?? []}
       unreadNotifications={unreadNotifications}
     />
   );

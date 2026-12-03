@@ -4,6 +4,11 @@ import { useEffect, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import ScrollReveal from "@/components/landing/ScrollReveal";
+import BookingWizard from "@/components/dashboard/BookingWizard";
+import type {
+  ConsultationTypeOption,
+  DoctorOption,
+} from "@/lib/types/dashboard";
 import {
   ArrowRight,
   BadgeCheck,
@@ -186,7 +191,15 @@ function getAvailable15MinSlots(dateStr: string) {
   return slots;
 }
 
-export default function LandingPage() {
+export default function LandingPage({
+  doctors = [],
+  consultationTypes = [],
+  medCertFee = 200,
+}: {
+  doctors?: DoctorOption[];
+  consultationTypes?: ConsultationTypeOption[];
+  medCertFee?: number;
+}) {
   const [todayDate, setTodayDate] = useState("");
   const [selectedDate, setSelectedDate] = useState("");
   const [selectedTime, setSelectedTime] = useState("");
@@ -197,6 +210,7 @@ export default function LandingPage() {
   const [locationFilter, setLocationFilter] = useState("All");
   const [openFaq, setOpenFaq] = useState<number | null>(0);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [bookingModalOpen, setBookingModalOpen] = useState(false);
 
   useEffect(() => {
     const today = getTodayDateString();
@@ -214,15 +228,8 @@ export default function LandingPage() {
   const activeDoctor = DOCTORS[doctorIdx];
 
   const handleProceedToBooking = () => {
-    try {
-      localStorage.setItem(
-        "pada_pending_booking",
-        JSON.stringify({ date: selectedDate, time: selectedTime })
-      );
-    } catch {
-      // ignore storage errors
-    }
-    window.location.assign("/auth?next=/dashboard/patient/book");
+    setMobileMenuOpen(false);
+    setBookingModalOpen(true);
   };
 
   useEffect(() => {
@@ -320,13 +327,14 @@ export default function LandingPage() {
             >
               Sign In
             </Link>
-            <Link
-              href="/auth?mode=signup"
+            <button
+              type="button"
+              onClick={handleProceedToBooking}
               className="hidden items-center gap-1.5 rounded-lg bg-[#006B5F] px-4 py-2 text-xs font-semibold text-white shadow-xs transition hover:bg-[#005047] sm:inline-flex sm:text-sm"
             >
               <span>Book Consultation</span>
               <ArrowRight className="h-3.5 w-3.5" />
-            </Link>
+            </button>
             <button
               type="button"
               onClick={() => setMobileMenuOpen((prev) => !prev)}
@@ -392,13 +400,13 @@ export default function LandingPage() {
               >
                 Sign In
               </Link>
-              <Link
-                href="/auth?mode=signup"
-                onClick={() => setMobileMenuOpen(false)}
+              <button
+                type="button"
+                onClick={handleProceedToBooking}
                 className="flex items-center justify-center gap-1 rounded-lg bg-[#006B5F] py-2.5 text-xs font-semibold text-white"
               >
                 <span>Book Consultation</span>
-              </Link>
+              </button>
             </div>
           </div>
         )}
@@ -427,13 +435,14 @@ export default function LandingPage() {
             </p>
 
             <div className="mt-7 flex flex-wrap items-center gap-3.5">
-              <Link
-                href="/auth"
+              <button
+                type="button"
+                onClick={handleProceedToBooking}
                 className="inline-flex items-center gap-2 rounded-[10px] bg-[#006B5F] px-6 py-3 text-sm font-semibold text-white shadow-[0_6px_20px_rgba(0,107,95,0.22)] transition hover:bg-[#005047]"
               >
                 <Calendar className="h-4 w-4" />
                 <span>Book Online Consultation</span>
-              </Link>
+              </button>
               <a
                 href="#verify"
                 className="inline-flex items-center gap-2 rounded-[10px] border border-[#006B5F]/35 bg-white px-5 py-3 text-sm font-semibold text-[#006B5F] transition hover:bg-[#E6F4F1]"
@@ -787,13 +796,14 @@ export default function LandingPage() {
                   >
                     <span>Visit Facebook Page</span>
                   </a>
-                  <Link
-                    href="/auth"
+                  <button
+                    type="button"
+                    onClick={handleProceedToBooking}
                     className="flex w-full items-center justify-center gap-1.5 rounded-lg border border-[#006B5F]/35 py-2 text-xs font-semibold text-[#006B5F] transition hover:bg-[#E6F4F1]"
                   >
                     <span>Book Consultation</span>
                     <ArrowRight className="h-3.5 w-3.5" />
-                  </Link>
+                  </button>
                 </div>
               </div>
             ))}
@@ -1072,9 +1082,13 @@ export default function LandingPage() {
           </div>
 
           <div className="mt-7 flex flex-wrap items-center gap-6 text-xs font-bold tracking-wider text-[#008B8B] uppercase">
-            <Link href="/auth" className="hover:underline">
+            <button
+              type="button"
+              onClick={handleProceedToBooking}
+              className="uppercase hover:underline"
+            >
               Book a Consultation
-            </Link>
+            </button>
             <a href="#locations" className="hover:underline">
               View Clinic Locations
             </a>
@@ -1100,13 +1114,14 @@ export default function LandingPage() {
               hour ahead and receive clinical care from licensed physicians.
             </p>
             <div className="mt-7 flex flex-wrap items-center justify-center gap-3">
-              <Link
-                href="/auth?mode=signup"
+              <button
+                type="button"
+                onClick={handleProceedToBooking}
                 className="inline-flex items-center gap-2 rounded-[10px] bg-[#00A896] px-6 py-3 text-sm font-semibold text-white transition hover:bg-[#008B8B]"
               >
                 <Calendar className="h-4 w-4" />
                 <span>Book a Consultation</span>
-              </Link>
+              </button>
               <Link
                 href="/auth"
                 className="inline-flex items-center gap-2 rounded-[10px] border border-white/25 bg-white/10 px-6 py-3 text-sm font-semibold text-white transition hover:bg-white/20"
@@ -1201,6 +1216,23 @@ export default function LandingPage() {
           © 2026 PADA Health. All rights reserved.
         </div>
       </footer>
+
+      {/* Booking Popup Modal */}
+      {bookingModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-xs">
+          <div className="max-h-[92vh] w-full max-w-3xl overflow-y-auto rounded-2xl">
+            <BookingWizard
+              doctors={doctors}
+              consultationTypes={consultationTypes}
+              medCertFee={medCertFee}
+              initialDateOverride={selectedDate}
+              initialTimeOverride={selectedTime}
+              onClose={() => setBookingModalOpen(false)}
+              onSuccess={() => setBookingModalOpen(false)}
+            />
+          </div>
+        </div>
+      )}
     </div>
   );
 }

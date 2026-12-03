@@ -22,6 +22,9 @@ export interface AppointmentRow {
   chief_complaint: string;
   total_amount: number;
   payment_status: string;
+  payment_method_name?: string | null;
+  payment_reference_number?: string | null;
+  payment_proof_url?: string | null;
   medical_certificate_requested: boolean;
   patient?: { full_name: string | null; email: string | null } | null;
   doctor?: {
@@ -72,4 +75,15 @@ export interface ConsultationTypeOption {
   tier: "gp" | "specialist";
   base_fee: number;
   description: string | null;
+}
+
+export interface PaymentMethodOption {
+  id: string;
+  name: string;
+  account_name: string | null;
+  account_number: string | null;
+  instructions: string | null;
+  qr_code_url: string | null;
+  is_active: boolean;
+  sort_order: number;
 }

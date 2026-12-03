@@ -1,7 +1,9 @@
 "use client";
 
 import { useState } from "react";
+import { createClient } from "@/lib/supabase/client";
 import type { AppointmentRow } from "@/lib/types/dashboard";
+import { Eye, Loader2, X } from "lucide-react";
 
 const STATUS_BADGE: Record<string, string> = {
   pending_confirmation: "bg-amber-50 text-amber-700 border-amber-200",
@@ -23,16 +25,42 @@ export default function AppointmentsTable({
   perspective,
   searchQuery = "",
   onStatusAction,
+  onApprovePayment,
   updatingId,
 }: {
   title: string;
   appointments: AppointmentRow[];
-  perspective: "patient" | "doctor" | "staff";
+  perspective: "patient" | "doctor" | "staff" | "admin";
   searchQuery?: string;
   onStatusAction?: (appointmentId: string, nextStatus: string) => void;
+  onApprovePayment?: (appointmentId: string) => void;
   updatingId?: string | null;
 }) {
+  const supabase = createClient();
   const [filter, setFilter] = useState<FilterTab>("all");
+  const [receiptModal, setReceiptModal] = useState<{
+    appt: AppointmentRow;
+    url: string | null;
+    loading: boolean;
+  } | null>(null);
+
+  const openReceiptModal = async (appt: AppointmentRow) => {
+    setReceiptModal({ appt, url: null, loading: true });
+    if (!appt.payment_proof_url) {
+      setReceiptModal({ appt, url: null, loading: false });
+      return;
+    }
+
+    const { data } = await supabase.storage
+      .from("medical-attachments")
+      .createSignedUrl(appt.payment_proof_url, 300);
+
+    setReceiptModal({
+      appt,
+      url: data?.signedUrl ?? null,
+      loading: false,
+    });
+  };
 
   const filtered = appointments.filter((a) => {
     if (
@@ -57,6 +85,7 @@ export default function AppointmentsTable({
         a.appointment_number,
         a.chief_complaint,
         a.consultation_type,
+        a.payment_reference_number,
         a.patient?.full_name,
         a.doctor?.profile?.full_name,
       ]
@@ -99,7 +128,7 @@ export default function AppointmentsTable({
         </div>
       ) : (
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[620px] text-left text-xs">
+          <table className="w-full min-w-[660px] text-left text-xs">
             <thead>
               <tr className="border-b border-[#E9F0F3] text-[11px] font-semibold uppercase tracking-wider text-[#6B8794]">
                 <th className="py-2.5 pr-3">Ref #</th>
@@ -108,9 +137,11 @@ export default function AppointmentsTable({
                 </th>
                 <th className="py-2.5 pr-3">Date &amp; Time</th>
                 <th className="py-2.5 pr-3">Concern</th>
-                <th className="py-2.5 pr-3">Fee</th>
+                <th className="py-2.5 pr-3">Fee &amp; Payment</th>
                 <th className="py-2.5 pr-3">Status</th>
-                {onStatusAction && <th className="py-2.5 text-right">Action</th>}
+                {(onStatusAction || onApprovePayment) && (
+                  <th className="py-2.5 text-right">Action</th>
+                )}
               </tr>
             </thead>
             <tbody className="divide-y divide-[#F0F5F7]">
@@ -141,11 +172,21 @@ export default function AppointmentsTable({
                         minute: "2-digit",
                       })}
                     </td>
-                    <td className="max-w-[180px] truncate py-3 pr-3 text-[#4F6D7A]">
+                    <td className="max-w-[160px] truncate py-3 pr-3 text-[#4F6D7A]">
                       {appt.chief_complaint}
                     </td>
-                    <td className="py-3 pr-3 font-semibold text-[#0D3B55]">
-                      ₱{Number(appt.total_amount).toLocaleString()}
+                    <td className="py-3 pr-3">
+                      <span className="font-semibold text-[#0D3B55]">
+                        ₱{Number(appt.total_amount).toLocaleString()}
+                      </span>
+                      {appt.payment_method_name && (
+                        <span className="mt-0.5 block text-[10px] text-[#587482]">
+                          {appt.payment_method_name}
+                          {appt.payment_reference_number
+                            ? ` · ${appt.payment_reference_number}`
+                            : ""}
+                        </span>
+                      )}
                     </td>
                     <td className="py-3 pr-3">
                       <span
@@ -157,47 +198,83 @@ export default function AppointmentsTable({
                         {appt.status.replace(/_/g, " ")}
                       </span>
                     </td>
-                    {onStatusAction && (
+                    {(onStatusAction || onApprovePayment) && (
                       <td className="py-3 text-right">
-                        {perspective === "staff" &&
-                          appt.status === "pending_confirmation" && (
+                        <div className="inline-flex items-center justify-end gap-1.5">
+                          {perspective === "admin" && appt.payment_proof_url && (
                             <button
                               type="button"
-                              disabled={updatingId === appt.id}
-                              onClick={() =>
-                                onStatusAction(appt.id, "confirmed")
-                              }
-                              className="rounded-lg bg-[#138A72] px-2.5 py-1 text-[11px] font-semibold text-white transition hover:bg-[#0F715D] disabled:opacity-50"
+                              onClick={() => openReceiptModal(appt)}
+                              className="inline-flex items-center gap-1 rounded-lg border border-[#CBDCE3] bg-white px-2 py-1 text-[11px] font-semibold text-[#0D3B55] hover:bg-[#F3F8FA]"
                             >
-                              Confirm
+                              <Eye className="h-3 w-3" />
+                              <span>Receipt</span>
                             </button>
                           )}
-                        {perspective === "doctor" &&
-                          ["confirmed", "assigned_to_doctor"].includes(
-                            appt.status
-                          ) && (
-                            <button
-                              type="button"
-                              disabled={updatingId === appt.id}
-                              onClick={() => onStatusAction(appt.id, "ongoing")}
-                              className="rounded-lg bg-[#0D3B55] px-2.5 py-1 text-[11px] font-semibold text-white transition hover:opacity-90 disabled:opacity-50"
-                            >
-                              Start
-                            </button>
-                          )}
-                        {perspective === "doctor" &&
-                          appt.status === "ongoing" && (
-                            <button
-                              type="button"
-                              disabled={updatingId === appt.id}
-                              onClick={() =>
-                                onStatusAction(appt.id, "completed")
-                              }
-                              className="rounded-lg bg-emerald-600 px-2.5 py-1 text-[11px] font-semibold text-white transition hover:bg-emerald-700 disabled:opacity-50"
-                            >
-                              Complete
-                            </button>
-                          )}
+
+                          {perspective === "admin" &&
+                            onApprovePayment &&
+                            appt.payment_status !== "paid" &&
+                            ["pending_payment", "pending_confirmation"].includes(
+                              appt.status
+                            ) && (
+                              <button
+                                type="button"
+                                disabled={updatingId === appt.id}
+                                onClick={() => onApprovePayment(appt.id)}
+                                className="rounded-lg bg-[#138A72] px-2.5 py-1 text-[11px] font-semibold text-white transition hover:bg-[#0F715D] disabled:opacity-50"
+                              >
+                                Mark Paid &amp; Confirm
+                              </button>
+                            )}
+
+                          {perspective === "staff" &&
+                            onStatusAction &&
+                            appt.status === "pending_confirmation" && (
+                              <button
+                                type="button"
+                                disabled={updatingId === appt.id}
+                                onClick={() =>
+                                  onStatusAction(appt.id, "confirmed")
+                                }
+                                className="rounded-lg bg-[#138A72] px-2.5 py-1 text-[11px] font-semibold text-white transition hover:bg-[#0F715D] disabled:opacity-50"
+                              >
+                                Confirm
+                              </button>
+                            )}
+
+                          {perspective === "doctor" &&
+                            onStatusAction &&
+                            ["confirmed", "assigned_to_doctor"].includes(
+                              appt.status
+                            ) && (
+                              <button
+                                type="button"
+                                disabled={updatingId === appt.id}
+                                onClick={() =>
+                                  onStatusAction(appt.id, "ongoing")
+                                }
+                                className="rounded-lg bg-[#0D3B55] px-2.5 py-1 text-[11px] font-semibold text-white transition hover:opacity-90 disabled:opacity-50"
+                              >
+                                Start
+                              </button>
+                            )}
+
+                          {perspective === "doctor" &&
+                            onStatusAction &&
+                            appt.status === "ongoing" && (
+                              <button
+                                type="button"
+                                disabled={updatingId === appt.id}
+                                onClick={() =>
+                                  onStatusAction(appt.id, "completed")
+                                }
+                                className="rounded-lg bg-emerald-600 px-2.5 py-1 text-[11px] font-semibold text-white transition hover:bg-emerald-700 disabled:opacity-50"
+                              >
+                                Complete
+                              </button>
+                            )}
+                        </div>
                       </td>
                     )}
                   </tr>
@@ -205,6 +282,76 @@ export default function AppointmentsTable({
               })}
             </tbody>
           </table>
+        </div>
+      )}
+
+      {/* Super Admin Receipt Preview Modal */}
+      {receiptModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+          <div className="w-full max-w-md rounded-2xl bg-white p-5 shadow-xl">
+            <div className="flex items-center justify-between border-b border-[#E3ECEF] pb-3">
+              <div>
+                <h4 className="text-sm font-bold text-[#0D3B55]">
+                  Payment Receipt · {receiptModal.appt.appointment_number}
+                </h4>
+                <p className="text-[11px] text-[#587482]">
+                  {receiptModal.appt.payment_method_name} · Ref:{" "}
+                  <span className="font-mono font-semibold">
+                    {receiptModal.appt.payment_reference_number || "N/A"}
+                  </span>{" "}
+                  · ₱{Number(receiptModal.appt.total_amount).toLocaleString()}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setReceiptModal(null)}
+                className="rounded-lg p-1 text-[#587482] hover:bg-[#F3F8FA]"
+                aria-label="Close receipt preview"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <div className="my-4 flex min-h-48 items-center justify-center rounded-xl border border-[#E3ECEF] bg-[#F8FBFD] p-2">
+              {receiptModal.loading ? (
+                <Loader2 className="h-6 w-6 animate-spin text-[#138A72]" />
+              ) : receiptModal.url ? (
+                <img
+                  src={receiptModal.url}
+                  alt="Patient Payment Receipt"
+                  className="max-h-80 w-auto rounded-lg object-contain"
+                />
+              ) : (
+                <p className="text-xs text-[#6B8794]">
+                  Unable to load receipt image.
+                </p>
+              )}
+            </div>
+
+            <div className="flex items-center justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setReceiptModal(null)}
+                className="rounded-xl border border-[#DCE7EC] px-4 py-2 text-xs font-semibold text-[#0D3B55]"
+              >
+                Close
+              </button>
+              {onApprovePayment &&
+                receiptModal.appt.payment_status !== "paid" && (
+                  <button
+                    type="button"
+                    disabled={updatingId === receiptModal.appt.id}
+                    onClick={() => {
+                      onApprovePayment(receiptModal.appt.id);
+                      setReceiptModal(null);
+                    }}
+                    className="rounded-xl bg-[#138A72] px-4 py-2 text-xs font-semibold text-white hover:bg-[#0F715D] disabled:opacity-50"
+                  >
+                    Mark Paid &amp; Confirm
+                  </button>
+                )}
+            </div>
+          </div>
         </div>
       )}
     </div>
