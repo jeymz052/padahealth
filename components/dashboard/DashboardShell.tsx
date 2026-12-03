@@ -39,7 +39,7 @@ const ROLE_NAV_ITEMS: Record<UserRole, NavItem[]> = {
   patient: [
     { label: "Dashboard", href: "/dashboard/patient", icon: LayoutDashboard },
     { label: "Book Consultation", href: "/dashboard/patient/book", icon: CalendarPlus },
-    { label: "Appointments", href: "/dashboard/patient?tab=appointments", icon: CalendarDays },
+    { label: "Appointments", href: "/dashboard/patient/appointments", icon: CalendarDays },
     { label: "Medical Records", href: "/dashboard/patient?tab=records", icon: FileText },
     { label: "Prescriptions", href: "/dashboard/patient?tab=prescriptions", icon: Pill },
     { label: "Med Certificates", href: "/dashboard/patient?tab=certificates", icon: FileBadge2 },

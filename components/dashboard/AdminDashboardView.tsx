@@ -20,7 +20,15 @@ import type {
   DoctorPerformanceRow,
   PaymentMethodOption,
 } from "@/lib/types/dashboard";
-import { Wallet, TrendingUp, CalendarDays, Stethoscope } from "lucide-react";
+import {
+  Wallet,
+  TrendingUp,
+  CalendarDays,
+  Stethoscope,
+  RefreshCw,
+  Check,
+  X,
+} from "lucide-react";
 
 export default function AdminDashboardView({
   profile,
@@ -65,6 +73,75 @@ export default function AdminDashboardView({
         prev.map((a) =>
           a.id === appointmentId
             ? { ...a, payment_status: "paid", status: "confirmed" }
+            : a
+        )
+      );
+      router.refresh();
+    }
+    setUpdatingId(null);
+  };
+
+  const pendingReschedules = appointments.filter(
+    (a) => a.reschedule_status === "pending" && a.requested_reschedule_at
+  );
+
+  const handleApproveReschedule = async (appt: AppointmentRow) => {
+    if (!appt.requested_reschedule_at) return;
+    setUpdatingId(appt.id);
+    const nextStatus =
+      appt.payment_status === "paid" ? "confirmed" : "pending_confirmation";
+    const { error } = await supabase
+      .from("appointments")
+      .update({
+        scheduled_at: appt.requested_reschedule_at,
+        status: nextStatus,
+        reschedule_status: "approved",
+        requested_reschedule_at: null,
+      })
+      .eq("id", appt.id);
+
+    if (!error) {
+      setAppointments((prev) =>
+        prev.map((a) =>
+          a.id === appt.id
+            ? {
+                ...a,
+                scheduled_at: appt.requested_reschedule_at!,
+                status: nextStatus,
+                reschedule_status: "approved",
+                requested_reschedule_at: null,
+              }
+            : a
+        )
+      );
+      router.refresh();
+    }
+    setUpdatingId(null);
+  };
+
+  const handleRejectReschedule = async (appt: AppointmentRow) => {
+    setUpdatingId(appt.id);
+    const restoredStatus =
+      appt.payment_status === "paid" ? "confirmed" : "pending_confirmation";
+    const { error } = await supabase
+      .from("appointments")
+      .update({
+        status: restoredStatus,
+        reschedule_status: "rejected",
+        requested_reschedule_at: null,
+      })
+      .eq("id", appt.id);
+
+    if (!error) {
+      setAppointments((prev) =>
+        prev.map((a) =>
+          a.id === appt.id
+            ? {
+                ...a,
+                status: restoredStatus,
+                reschedule_status: "rejected",
+                requested_reschedule_at: null,
+              }
             : a
         )
       );
@@ -148,6 +225,79 @@ export default function AdminDashboardView({
                 }))}
               />
             </div>
+
+            {pendingReschedules.length > 0 && (
+              <div className="rounded-2xl border border-purple-200 bg-purple-50/50 p-5 shadow-2xs">
+                <div className="flex items-center gap-2">
+                  <RefreshCw className="h-4 w-4 text-purple-700" />
+                  <h3 className="text-sm font-bold text-[#0D3B55]">
+                    Pending Reschedule Approvals ({pendingReschedules.length})
+                  </h3>
+                </div>
+                <div className="mt-3 space-y-2.5">
+                  {pendingReschedules.map((appt) => (
+                    <div
+                      key={appt.id}
+                      className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-purple-200/80 bg-white p-3.5 text-xs"
+                    >
+                      <div className="space-y-0.5">
+                        <p className="font-bold text-[#0D3B55]">
+                          <span className="font-mono text-[#138A72]">
+                            {appt.appointment_number}
+                          </span>{" "}
+                          · {appt.patient?.full_name || "Patient"}
+                        </p>
+                        <p className="text-[#4F6D7A]">
+                          Current:{" "}
+                          {new Date(appt.scheduled_at).toLocaleString("en-PH", {
+                            month: "short",
+                            day: "numeric",
+                            hour: "numeric",
+                            minute: "2-digit",
+                          })}{" "}
+                          → Requested:{" "}
+                          <strong className="text-purple-800">
+                            {new Date(
+                              appt.requested_reschedule_at!
+                            ).toLocaleString("en-PH", {
+                              month: "short",
+                              day: "numeric",
+                              hour: "numeric",
+                              minute: "2-digit",
+                            })}
+                          </strong>
+                        </p>
+                        {appt.reschedule_reason && (
+                          <p className="text-[11px] text-[#6B8794]">
+                            Reason: {appt.reschedule_reason}
+                          </p>
+                        )}
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <button
+                          type="button"
+                          disabled={updatingId === appt.id}
+                          onClick={() => handleApproveReschedule(appt)}
+                          className="inline-flex items-center gap-1 rounded-lg bg-[#138A72] px-3 py-1.5 text-[11px] font-bold text-white hover:bg-[#0F715D] disabled:opacity-50"
+                        >
+                          <Check className="h-3.5 w-3.5" />
+                          <span>Approve</span>
+                        </button>
+                        <button
+                          type="button"
+                          disabled={updatingId === appt.id}
+                          onClick={() => handleRejectReschedule(appt)}
+                          className="inline-flex items-center gap-1 rounded-lg border border-red-200 bg-red-50 px-3 py-1.5 text-[11px] font-bold text-red-700 hover:bg-red-100 disabled:opacity-50"
+                        >
+                          <X className="h-3.5 w-3.5" />
+                          <span>Reject</span>
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
 
             <AppointmentsTable
               title="All Platform Bookings"

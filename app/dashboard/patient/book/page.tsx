@@ -6,6 +6,7 @@ import {
   ROLE_HOME_PATH,
 } from "@/lib/auth/getCurrentProfile";
 import BookConsultationPageView from "@/components/dashboard/BookConsultationPageView";
+import PadaLoadingScreen from "@/components/ui/PadaLoadingScreen";
 import type {
   ConsultationTypeOption,
   DoctorOption,
@@ -129,13 +130,7 @@ async function BookConsultationContent() {
 
 export default function BookConsultationPage() {
   return (
-    <Suspense
-      fallback={
-        <div className="flex min-h-screen items-center justify-center bg-[#F4F7F8] text-sm text-[#4F6D7A]">
-          Loading booking form...
-        </div>
-      }
-    >
+    <Suspense fallback={<PadaLoadingScreen label="Loading booking form..." />}>
       <BookConsultationContent />
     </Suspense>
   );

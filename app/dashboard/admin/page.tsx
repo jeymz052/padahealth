@@ -6,6 +6,7 @@ import {
   ROLE_HOME_PATH,
 } from "@/lib/auth/getCurrentProfile";
 import AdminDashboardView from "@/components/dashboard/AdminDashboardView";
+import PadaLoadingScreen from "@/components/ui/PadaLoadingScreen";
 import type {
   AdminDashboardStats,
   AppointmentRow,
@@ -58,6 +59,9 @@ async function AdminDashboardContent() {
         payment_method_name,
         payment_reference_number,
         payment_proof_url,
+        requested_reschedule_at,
+        reschedule_reason,
+        reschedule_status,
         medical_certificate_requested,
         patient:profiles!appointments_patient_id_fkey(full_name, email),
         doctor:doctor_profiles!appointments_doctor_id_fkey(
@@ -93,13 +97,7 @@ async function AdminDashboardContent() {
 
 export default function AdminDashboardPage() {
   return (
-    <Suspense
-      fallback={
-        <div className="flex min-h-screen items-center justify-center bg-[#F4F7F8] text-sm text-[#4F6D7A]">
-          Loading admin dashboard...
-        </div>
-      }
-    >
+    <Suspense fallback={<PadaLoadingScreen label="Loading admin dashboard..." />}>
       <AdminDashboardContent />
     </Suspense>
   );

@@ -3,6 +3,11 @@
 import { useEffect, useMemo, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import PaymentMethodLogo from "@/components/dashboard/PaymentMethodLogo";
+import {
+  generate15MinSlots,
+  generateDateOptions,
+  getTodayDateString,
+} from "@/lib/booking/scheduleOptions";
 import type {
   AppointmentRow,
   ConsultationTypeOption,
@@ -39,45 +44,6 @@ const STEPS = [
   { num: 4, label: "Reason & Files" },
   { num: 5, label: "Pay & Confirm" },
 ] as const;
-
-function pad2(n: number) {
-  return String(n).padStart(2, "0");
-}
-
-function getTodayDateString() {
-  const now = new Date();
-  return `${now.getFullYear()}-${pad2(now.getMonth() + 1)}-${pad2(now.getDate())}`;
-}
-
-function generate15MinSlots(dateStr: string) {
-  const slots: {
-    value: string;
-    label: string;
-    iso: string;
-    disabled: boolean;
-  }[] = [];
-  if (!dateStr) return slots;
-
-  const minAllowedMs = Date.now() + 60 * 60 * 1000;
-
-  for (let hour = 0; hour < 24; hour++) {
-    for (let min = 0; min < 60; min += 15) {
-      const hh = pad2(hour);
-      const mm = pad2(min);
-      const dt = new Date(`${dateStr}T${hh}:${mm}:00`);
-      const disabled = dt.getTime() < minAllowedMs;
-      const period = hour >= 12 ? "PM" : "AM";
-      const h12 = hour % 12 === 0 ? 12 : hour % 12;
-      slots.push({
-        value: `${hh}:${mm}`,
-        label: `${h12}:${mm} ${period}`,
-        iso: dt.toISOString(),
-        disabled,
-      });
-    }
-  }
-  return slots;
-}
 
 export default function BookingWizard({
   patientId,
@@ -267,9 +233,19 @@ export default function BookingWizard({
     paymentReference,
   ]);
 
+  const dateOptions = useMemo(
+    () => (hydrated ? generateDateOptions(60, selectedDate) : []),
+    [hydrated, selectedDate]
+  );
+
   const slots = useMemo(
     () => generate15MinSlots(selectedDate),
     [selectedDate]
+  );
+
+  const availableSlots = useMemo(
+    () => slots.filter((s) => !s.disabled),
+    [slots]
   );
 
   useEffect(() => {
@@ -837,7 +813,7 @@ export default function BookingWizard({
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <div>
                   <label
                     htmlFor="booking-date"
@@ -846,45 +822,50 @@ export default function BookingWizard({
                     <Calendar className="h-3.5 w-3.5 text-[#138A72]" />
                     <span>Preferred Date</span>
                   </label>
-                  <input
+                  <select
                     id="booking-date"
-                    type="date"
-                    min={getTodayDateString()}
                     value={selectedDate}
                     onChange={(e) => setSelectedDate(e.target.value)}
                     className="w-full rounded-xl border border-[#C6D8E1] bg-white px-3 py-2.5 text-sm text-[#0D3B55] outline-none focus:border-[#138A72]"
-                  />
+                  >
+                    {dateOptions.map((opt) => (
+                      <option key={opt.value} value={opt.value}>
+                        {opt.label}
+                      </option>
+                    ))}
+                  </select>
                 </div>
 
-                <div className="sm:col-span-2">
-                  <div className="mb-1.5 flex items-center justify-between">
-                    <span className="flex items-center gap-1.5 text-xs font-semibold text-[#4F6D7A]">
+                <div>
+                  <label
+                    htmlFor="booking-time"
+                    className="mb-1.5 flex items-center justify-between text-xs font-semibold text-[#4F6D7A]"
+                  >
+                    <span className="flex items-center gap-1.5">
                       <Clock className="h-3.5 w-3.5 text-[#138A72]" />
-                      <span>Preferred Time (15-min intervals)</span>
+                      <span>Preferred Time (15-min)</span>
                     </span>
                     <span className="text-[11px] font-medium text-[#138A72]">
                       At least 1 hr ahead
                     </span>
-                  </div>
-                  <div className="grid max-h-44 grid-cols-4 gap-1.5 overflow-y-auto rounded-xl border border-[#DCE7EC] bg-[#FAFDFE] p-2 sm:grid-cols-6">
-                    {slots.map((slot) => (
-                      <button
-                        key={slot.value}
-                        type="button"
-                        disabled={slot.disabled}
-                        onClick={() => setSelectedTime(slot.value)}
-                        className={`rounded-lg py-1.5 text-[11px] font-semibold transition ${
-                          selectedTime === slot.value && !slot.disabled
-                            ? "bg-[#138A72] text-white shadow-2xs"
-                            : slot.disabled
-                              ? "cursor-not-allowed bg-slate-100 text-slate-300 line-through"
-                              : "bg-white text-[#0D3B55] hover:bg-[#E6F7EE]"
-                        }`}
-                      >
-                        {slot.label}
-                      </button>
-                    ))}
-                  </div>
+                  </label>
+                  <select
+                    id="booking-time"
+                    value={selectedTime}
+                    onChange={(e) => setSelectedTime(e.target.value)}
+                    disabled={availableSlots.length === 0}
+                    className="w-full rounded-xl border border-[#C6D8E1] bg-white px-3 py-2.5 text-sm text-[#0D3B55] outline-none focus:border-[#138A72] disabled:bg-slate-50 disabled:text-slate-400"
+                  >
+                    {availableSlots.length === 0 ? (
+                      <option value="">No slots left today — select next day</option>
+                    ) : (
+                      availableSlots.map((slot) => (
+                        <option key={slot.value} value={slot.value}>
+                          {slot.label}
+                        </option>
+                      ))
+                    )}
+                  </select>
                 </div>
               </div>
             </div>

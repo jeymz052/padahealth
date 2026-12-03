@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
+import PadaLoadingScreen from "@/components/ui/PadaLoadingScreen";
 import {
   requireUserProfile,
   ROLE_HOME_PATH,
@@ -13,13 +14,7 @@ async function DashboardRedirect() {
 
 export default function DashboardIndexPage() {
   return (
-    <Suspense
-      fallback={
-        <div className="flex min-h-screen items-center justify-center bg-[#F4F7F8] text-sm text-[#4F6D7A]">
-          Loading your dashboard...
-        </div>
-      }
-    >
+    <Suspense fallback={<PadaLoadingScreen label="Loading your dashboard..." />}>
       <DashboardRedirect />
     </Suspense>
   );

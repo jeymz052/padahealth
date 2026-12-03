@@ -5,6 +5,12 @@ import Image from "next/image";
 import Link from "next/link";
 import ScrollReveal from "@/components/landing/ScrollReveal";
 import BookingWizard from "@/components/dashboard/BookingWizard";
+import {
+  generate15MinSlots,
+  generateDateOptions,
+  getTodayDateString,
+  type DateOption,
+} from "@/lib/booking/scheduleOptions";
 import type {
   ConsultationTypeOption,
   DoctorOption,
@@ -159,38 +165,6 @@ const FAQS = [
   },
 ];
 
-function pad2(n: number) {
-  return String(n).padStart(2, "0");
-}
-
-function getTodayDateString() {
-  const now = new Date();
-  return `${now.getFullYear()}-${pad2(now.getMonth() + 1)}-${pad2(now.getDate())}`;
-}
-
-function getAvailable15MinSlots(dateStr: string) {
-  if (!dateStr) return [];
-  const minAllowedMs = Date.now() + 60 * 60 * 1000;
-  const slots: { value: string; label: string }[] = [];
-
-  for (let hour = 0; hour < 24; hour++) {
-    for (let min = 0; min < 60; min += 15) {
-      const hh = pad2(hour);
-      const mm = pad2(min);
-      const dt = new Date(`${dateStr}T${hh}:${mm}:00`);
-      if (dt.getTime() >= minAllowedMs) {
-        const period = hour >= 12 ? "PM" : "AM";
-        const h12 = hour % 12 === 0 ? 12 : hour % 12;
-        slots.push({
-          value: `${hh}:${mm}`,
-          label: `${h12}:${mm} ${period}`,
-        });
-      }
-    }
-  }
-  return slots;
-}
-
 export default function LandingPage({
   doctors = [],
   consultationTypes = [],
@@ -200,7 +174,7 @@ export default function LandingPage({
   consultationTypes?: ConsultationTypeOption[];
   medCertFee?: number;
 }) {
-  const [todayDate, setTodayDate] = useState("");
+  const [dateOptions, setDateOptions] = useState<DateOption[]>([]);
   const [selectedDate, setSelectedDate] = useState("");
   const [selectedTime, setSelectedTime] = useState("");
   const [timeSlots, setTimeSlots] = useState<{ value: string; label: string }[]>(
@@ -214,7 +188,7 @@ export default function LandingPage({
 
   useEffect(() => {
     const today = getTodayDateString();
-    setTodayDate(today);
+    setDateOptions(generateDateOptions(60));
     setSelectedDate(today);
   }, []);
 
@@ -234,7 +208,7 @@ export default function LandingPage({
 
   useEffect(() => {
     if (!selectedDate) return;
-    const available = getAvailable15MinSlots(selectedDate);
+    const available = generate15MinSlots(selectedDate).filter((s) => !s.disabled);
     setTimeSlots(available);
     setSelectedTime((prev) =>
       available.some((s) => s.value === prev) ? prev : (available[0]?.value ?? "")
@@ -514,14 +488,18 @@ export default function LandingPage({
                   Select preferred date &amp; time:
                 </p>
                 <div className="grid grid-cols-2 gap-2.5">
-                  <input
-                    type="date"
+                  <select
                     aria-label="Preferred date"
-                    min={todayDate || undefined}
                     value={selectedDate}
                     onChange={(e) => setSelectedDate(e.target.value)}
                     className="w-full rounded-lg border border-[#0F2D4A]/15 bg-white px-3 py-2 text-xs font-medium text-[#0F2D4A] outline-none transition focus:border-[#00A896] focus:ring-2 focus:ring-[#00A896]/20"
-                  />
+                  >
+                    {dateOptions.map((opt) => (
+                      <option key={opt.value} value={opt.value}>
+                        {opt.label}
+                      </option>
+                    ))}
+                  </select>
                   <select
                     aria-label="Preferred time"
                     value={selectedTime}
@@ -823,12 +801,12 @@ export default function LandingPage({
                 Where We Operate
               </span>
               <h2 className="mt-2 font-[family-name:var(--font-space-grotesk)] text-3xl font-semibold tracking-tight text-[#0F2D4A] sm:text-4xl">
-                Online care and clinic locations.
+                Our clinic locations and partners.
               </h2>
               <p className="mt-2 text-sm text-[#61727A]">
-                Online doctor consultations are available to patients in
-                Pampanga and across the Philippines. In-person consultations are
-                available at the clinics listed below.
+                Online doctor consultations are available to patients across the
+                Philippines. In-person consultations are available at the clinics
+                below by appointment.
               </p>
             </div>
 

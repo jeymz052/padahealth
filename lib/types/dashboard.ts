@@ -25,6 +25,9 @@ export interface AppointmentRow {
   payment_method_name?: string | null;
   payment_reference_number?: string | null;
   payment_proof_url?: string | null;
+  requested_reschedule_at?: string | null;
+  reschedule_reason?: string | null;
+  reschedule_status?: "pending" | "approved" | "rejected" | null;
   medical_certificate_requested: boolean;
   patient?: { full_name: string | null; email: string | null } | null;
   doctor?: {

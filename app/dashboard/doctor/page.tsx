@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
+import PadaLoadingScreen from "@/components/ui/PadaLoadingScreen";
 import { createClient } from "@/lib/supabase/server";
 import {
   requireUserProfile,
@@ -51,13 +52,7 @@ async function DoctorDashboardContent() {
 
 export default function DoctorDashboardPage() {
   return (
-    <Suspense
-      fallback={
-        <div className="flex min-h-screen items-center justify-center bg-[#F4F7F8] text-sm text-[#4F6D7A]">
-          Loading doctor dashboard...
-        </div>
-      }
-    >
+    <Suspense fallback={<PadaLoadingScreen label="Loading doctor dashboard..." />}>
       <DoctorDashboardContent />
     </Suspense>
   );

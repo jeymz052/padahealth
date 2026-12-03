@@ -6,6 +6,7 @@ import {
   ROLE_HOME_PATH,
 } from "@/lib/auth/getCurrentProfile";
 import PatientDashboardView from "@/components/dashboard/PatientDashboardView";
+import PadaLoadingScreen from "@/components/ui/PadaLoadingScreen";
 import type { AppointmentRow } from "@/lib/types/dashboard";
 
 async function PatientDashboardContent() {
@@ -78,13 +79,7 @@ async function PatientDashboardContent() {
 
 export default function PatientDashboardPage() {
   return (
-    <Suspense
-      fallback={
-        <div className="flex min-h-screen items-center justify-center bg-[#F4F7F8] text-sm text-[#4F6D7A]">
-          Loading patient dashboard...
-        </div>
-      }
-    >
+    <Suspense fallback={<PadaLoadingScreen label="Loading patient dashboard..." />}>
       <PatientDashboardContent />
     </Suspense>
   );
