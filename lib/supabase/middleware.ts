@@ -46,8 +46,12 @@ export async function updateSession(request: NextRequest) {
   }
 
   if (user && isAuthPage) {
+    const nextParam = request.nextUrl.searchParams.get("next");
+    const safeNext =
+      nextParam && nextParam.startsWith("/") ? nextParam : "/dashboard";
     const url = request.nextUrl.clone();
-    url.pathname = "/dashboard";
+    url.pathname = safeNext;
+    url.search = "";
     return NextResponse.redirect(url);
   }
 

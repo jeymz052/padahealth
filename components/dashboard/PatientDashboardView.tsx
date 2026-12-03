@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import DashboardShell from "@/components/dashboard/DashboardShell";
 import PastelStatCard from "@/components/dashboard/PastelStatCard";
 import {
@@ -25,12 +26,14 @@ export default function PatientDashboardView({
   prescriptionCount,
   certificateCount,
   unreadNotifications,
+  medCertFee = 200,
 }: {
   profile: DashboardProfile;
   appointments: AppointmentRow[];
   prescriptionCount: number;
   certificateCount: number;
   unreadNotifications: number;
+  medCertFee?: number;
 }) {
   const [searchQuery, setSearchQuery] = useState("");
 
@@ -118,17 +121,17 @@ export default function PatientDashboardView({
                 Need a consultation today? We&apos;re open 24 hours.
               </h2>
               <p className="mt-1 text-xs text-emerald-100">
-                GP ₱400 · Specialist ₱800 · Medical Certificate +₱200 · 15-min
-                slots (at least 1 hour ahead)
+                GP ₱400 · Specialist ₱800 · Medical Certificate +₱{medCertFee} ·
+                15-min slots (at least 1 hour ahead)
               </p>
             </div>
-            <button
-              type="button"
+            <Link
+              href="/dashboard/patient/book"
               className="inline-flex items-center gap-2 rounded-xl bg-white px-4 py-2.5 text-xs font-bold text-[#0D3B55] shadow-xs transition hover:bg-emerald-50"
             >
               <CalendarPlus className="h-4 w-4 text-[#138A72]" />
               <span>Book a Consultation</span>
-            </button>
+            </Link>
           </div>
 
           {/* Charts Row */}

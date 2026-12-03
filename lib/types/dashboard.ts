@@ -52,3 +52,24 @@ export interface DoctorPerformanceRow {
   no_show_appointments: number;
   total_revenue_generated: number;
 }
+
+export interface DoctorOption {
+  user_id: string;
+  specialty: string;
+  supports_chat: boolean;
+  supports_video: boolean;
+  is_available: boolean;
+  is_accepting_patients: boolean;
+  bio: string | null;
+  profile: {
+    full_name: string;
+  } | null;
+}
+
+export interface ConsultationTypeOption {
+  code: string;
+  name: string;
+  tier: "gp" | "specialist";
+  base_fee: number;
+  description: string | null;
+}

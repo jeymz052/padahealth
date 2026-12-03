@@ -1,10 +1,9 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import ScrollReveal from "@/components/landing/ScrollReveal";
-import FloatingChatbot from "@/components/landing/FloatingChatbot";
 import {
   ArrowRight,
   BadgeCheck,
@@ -155,13 +154,85 @@ const FAQS = [
   },
 ];
 
-const QUICK_SLOTS = ["In 1 Hour", "+1h 15m", "+1h 30m"];
+function pad2(n: number) {
+  return String(n).padStart(2, "0");
+}
+
+function getTodayDateString() {
+  const now = new Date();
+  return `${now.getFullYear()}-${pad2(now.getMonth() + 1)}-${pad2(now.getDate())}`;
+}
+
+function getAvailable15MinSlots(dateStr: string) {
+  if (!dateStr) return [];
+  const minAllowedMs = Date.now() + 60 * 60 * 1000;
+  const slots: { value: string; label: string }[] = [];
+
+  for (let hour = 0; hour < 24; hour++) {
+    for (let min = 0; min < 60; min += 15) {
+      const hh = pad2(hour);
+      const mm = pad2(min);
+      const dt = new Date(`${dateStr}T${hh}:${mm}:00`);
+      if (dt.getTime() >= minAllowedMs) {
+        const period = hour >= 12 ? "PM" : "AM";
+        const h12 = hour % 12 === 0 ? 12 : hour % 12;
+        slots.push({
+          value: `${hh}:${mm}`,
+          label: `${h12}:${mm} ${period}`,
+        });
+      }
+    }
+  }
+  return slots;
+}
 
 export default function LandingPage() {
-  const [selectedSlot, setSelectedSlot] = useState(0);
+  const [todayDate, setTodayDate] = useState("");
+  const [selectedDate, setSelectedDate] = useState("");
+  const [selectedTime, setSelectedTime] = useState("");
+  const [timeSlots, setTimeSlots] = useState<{ value: string; label: string }[]>(
+    []
+  );
+  const [doctorIdx, setDoctorIdx] = useState(0);
   const [locationFilter, setLocationFilter] = useState("All");
   const [openFaq, setOpenFaq] = useState<number | null>(0);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+
+  useEffect(() => {
+    const today = getTodayDateString();
+    setTodayDate(today);
+    setSelectedDate(today);
+  }, []);
+
+  useEffect(() => {
+    const timer = setInterval(() => {
+      setDoctorIdx((prev) => (prev + 1) % DOCTORS.length);
+    }, 3500);
+    return () => clearInterval(timer);
+  }, []);
+
+  const activeDoctor = DOCTORS[doctorIdx];
+
+  const handleProceedToBooking = () => {
+    try {
+      localStorage.setItem(
+        "pada_pending_booking",
+        JSON.stringify({ date: selectedDate, time: selectedTime })
+      );
+    } catch {
+      // ignore storage errors
+    }
+    window.location.assign("/auth?next=/dashboard/patient/book");
+  };
+
+  useEffect(() => {
+    if (!selectedDate) return;
+    const available = getAvailable15MinSlots(selectedDate);
+    setTimeSlots(available);
+    setSelectedTime((prev) =>
+      available.some((s) => s.value === prev) ? prev : (available[0]?.value ?? "")
+    );
+  }, [selectedDate]);
 
   // Medical Certificate Verification state
   const [certNumber, setCertNumber] = useState("");
@@ -351,8 +422,8 @@ export default function LandingPage() {
 
             <p className="mt-4 max-w-xl text-base leading-relaxed text-[#43474D] sm:text-lg">
               Connect with PRC-licensed General Physicians and Specialists
-              anytime. Transparent pricing, 15-minute booking slots, digital
-              prescriptions, and verifiable medical certificates.
+              anytime. 15-minute booking slots, digital prescriptions, and
+              verifiable medical certificates.
             </p>
 
             <div className="mt-7 flex flex-wrap items-center gap-3.5">
@@ -371,34 +442,6 @@ export default function LandingPage() {
                 <span>Verify Certificate</span>
               </a>
             </div>
-
-            {/* 4 Trust Metrics */}
-            <div className="mt-10 grid grid-cols-2 gap-4 border-t border-[#0F2D4A]/10 pt-6 sm:grid-cols-4">
-              <div>
-                <p className="font-[family-name:var(--font-space-grotesk)] text-xl font-bold text-[#0F2D4A]">
-                  24 Hours
-                </p>
-                <p className="text-xs text-[#61727A]">Daily Online Care</p>
-              </div>
-              <div>
-                <p className="font-[family-name:var(--font-space-grotesk)] text-xl font-bold text-[#0F2D4A]">
-                  ₱400
-                </p>
-                <p className="text-xs text-[#61727A]">GP Consultation</p>
-              </div>
-              <div>
-                <p className="font-[family-name:var(--font-space-grotesk)] text-xl font-bold text-[#0F2D4A]">
-                  ₱800
-                </p>
-                <p className="text-xs text-[#61727A]">Specialist Consult</p>
-              </div>
-              <div>
-                <p className="font-[family-name:var(--font-space-grotesk)] text-xl font-bold text-[#0F2D4A]">
-                  +₱200
-                </p>
-                <p className="text-xs text-[#61727A]">Medical Certificate</p>
-              </div>
-            </div>
           </div>
 
           {/* Right Live Triage / Next Available Card */}
@@ -407,33 +450,50 @@ export default function LandingPage() {
               <div className="flex items-center justify-between gap-2 border-b border-[#0F2D4A]/8 pb-4">
                 <div className="flex items-center gap-3">
                   <Image
-                    src="/images/doctors/doctor-hero.png"
-                    alt="Dr. Darrell Sangalang"
+                    src={activeDoctor.image}
+                    alt={activeDoctor.name}
                     width={48}
                     height={48}
-                    className="h-12 w-12 rounded-full object-cover ring-2 ring-[#00A896]/40"
+                    className="h-12 w-12 rounded-full object-cover ring-2 ring-[#00A896]/40 transition-all duration-300"
                   />
                   <div>
                     <p className="text-sm font-bold text-[#0F2D4A]">
                       Next Available Doctor
                     </p>
                     <p className="text-xs text-[#61727A]">
-                      Dr. Darrell Sangalang · GP
+                      {activeDoctor.name} · GP
                     </p>
                   </div>
                 </div>
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-[#DCFCE7] px-2.5 py-1 text-[11px] font-bold text-[#059669]">
-                  <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-[#059669]" />
-                  Online Now
-                </span>
+                <div className="flex flex-col items-end gap-1.5">
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-[#DCFCE7] px-2.5 py-1 text-[11px] font-bold text-[#059669]">
+                    <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-[#059669]" />
+                    Online Now
+                  </span>
+                  <div className="flex items-center gap-1">
+                    {DOCTORS.map((doc, idx) => (
+                      <button
+                        key={doc.name}
+                        type="button"
+                        onClick={() => setDoctorIdx(idx)}
+                        aria-label={`Show ${doc.name}`}
+                        className={`h-1.5 rounded-full transition-all ${
+                          idx === doctorIdx
+                            ? "w-4 bg-[#006B5F]"
+                            : "w-1.5 bg-[#CBD5E1] hover:bg-[#94A3B8]"
+                        }`}
+                      />
+                    ))}
+                  </div>
+                </div>
               </div>
 
               <div className="mt-4 rounded-xl bg-[#F3FAFF] p-3.5">
                 <div className="flex items-center justify-between text-xs">
                   <span className="font-semibold text-[#0F2D4A]">
-                    Livingstone Tower, Mandaluyong
+                    Online Consultation · Philippines
                   </span>
-                  <span className="font-bold text-[#006B5F]">₱400 GP</span>
+                  <span className="font-bold text-[#006B5F]">24 Hours</span>
                 </div>
                 <p className="mt-1 text-[11px] text-[#61727A]">
                   15-minute intervals · Book at least 1 hour in advance
@@ -442,23 +502,33 @@ export default function LandingPage() {
 
               <div className="mt-4">
                 <p className="mb-2 text-xs font-semibold text-[#43474D]">
-                  Select preferred window:
+                  Select preferred date &amp; time:
                 </p>
-                <div className="grid grid-cols-3 gap-2">
-                  {QUICK_SLOTS.map((slot, idx) => (
-                    <button
-                      key={slot}
-                      type="button"
-                      onClick={() => setSelectedSlot(idx)}
-                      className={`rounded-lg border py-2 text-xs font-semibold transition ${
-                        selectedSlot === idx
-                          ? "border-[#006B5F] bg-[#E6F4F1] text-[#006B5F]"
-                          : "border-[#0F2D4A]/12 bg-white text-[#43474D] hover:bg-[#F8FAFC]"
-                      }`}
-                    >
-                      {slot}
-                    </button>
-                  ))}
+                <div className="grid grid-cols-2 gap-2.5">
+                  <input
+                    type="date"
+                    aria-label="Preferred date"
+                    min={todayDate || undefined}
+                    value={selectedDate}
+                    onChange={(e) => setSelectedDate(e.target.value)}
+                    className="w-full rounded-lg border border-[#0F2D4A]/15 bg-white px-3 py-2 text-xs font-medium text-[#0F2D4A] outline-none transition focus:border-[#00A896] focus:ring-2 focus:ring-[#00A896]/20"
+                  />
+                  <select
+                    aria-label="Preferred time"
+                    value={selectedTime}
+                    onChange={(e) => setSelectedTime(e.target.value)}
+                    className="w-full rounded-lg border border-[#0F2D4A]/15 bg-white px-3 py-2 text-xs font-medium text-[#0F2D4A] outline-none transition focus:border-[#00A896] focus:ring-2 focus:ring-[#00A896]/20"
+                  >
+                    {timeSlots.length === 0 ? (
+                      <option value="">Select next day</option>
+                    ) : (
+                      timeSlots.map((slot) => (
+                        <option key={slot.value} value={slot.value}>
+                          {slot.label}
+                        </option>
+                      ))
+                    )}
+                  </select>
                 </div>
               </div>
 
@@ -473,17 +543,18 @@ export default function LandingPage() {
                 </li>
                 <li className="flex items-center gap-2">
                   <CheckCircle2 className="h-4 w-4 shrink-0 text-[#00A896]" />
-                  <span>Verifiable Medical Certificate (+₱200)</span>
+                  <span>Verifiable Medical Certificate</span>
                 </li>
               </ul>
 
-              <Link
-                href="/auth"
+              <button
+                type="button"
+                onClick={handleProceedToBooking}
                 className="mt-5 flex w-full items-center justify-center gap-2 rounded-[10px] bg-[#0F2D4A] px-4 py-3 text-sm font-semibold text-white transition hover:bg-[#00182F]"
               >
                 <span>Proceed to Booking</span>
                 <ArrowRight className="h-4 w-4" />
-              </Link>
+              </button>
             </div>
           </div>
         </div>
@@ -500,8 +571,7 @@ export default function LandingPage() {
               Online consultation and medical care.
             </h2>
             <p className="mt-2.5 text-sm leading-relaxed text-[#61727A] sm:text-base">
-              Accessible primary and specialist care across the Philippines with
-              clear upfront rates.
+              Accessible primary and specialist care across the Philippines.
             </p>
           </div>
 
@@ -512,10 +582,7 @@ export default function LandingPage() {
                 <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#E6F4F1] text-[#006B5F]">
                   <Stethoscope className="h-5 w-5" />
                 </div>
-                <span className="mt-4 inline-block rounded-full bg-[#F3F7F6] px-2.5 py-0.5 text-[11px] font-bold text-[#0F2D4A]">
-                  ₱400 GP · ₱800 Specialist
-                </span>
-                <h3 className="mt-2.5 font-[family-name:var(--font-space-grotesk)] text-xl font-semibold text-[#0F2D4A]">
+                <h3 className="mt-4 font-[family-name:var(--font-space-grotesk)] text-xl font-semibold text-[#0F2D4A]">
                   Online Consultation
                 </h3>
                 <p className="mt-2 text-sm leading-relaxed text-[#61727A]">
@@ -541,10 +608,7 @@ export default function LandingPage() {
                 <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#E6F4F1] text-[#006B5F]">
                   <FileBadge2 className="h-5 w-5" />
                 </div>
-                <span className="mt-4 inline-block rounded-full bg-[#E6F4F1] px-2.5 py-0.5 text-[11px] font-bold text-[#006B5F]">
-                  +₱200 Add-on
-                </span>
-                <h3 className="mt-2.5 font-[family-name:var(--font-space-grotesk)] text-xl font-semibold text-[#0F2D4A]">
+                <h3 className="mt-4 font-[family-name:var(--font-space-grotesk)] text-xl font-semibold text-[#0F2D4A]">
                   Medical Certificates
                 </h3>
                 <p className="mt-2 text-sm leading-relaxed text-[#61727A]">
@@ -625,7 +689,7 @@ export default function LandingPage() {
               {
                 step: "02",
                 title: "Choose Type & Doctor",
-                desc: "Pick GP (₱400) or Specialist (₱800), and select a doctor or Next Available.",
+                desc: "Pick GP or Specialist, and select a doctor or Next Available.",
               },
               {
                 step: "03",
@@ -693,7 +757,7 @@ export default function LandingPage() {
                 className="flex flex-col justify-between rounded-2xl border border-[#0F2D4A]/8 bg-white p-5 shadow-[0_4px_16px_-2px_rgba(11,59,83,0.06)] transition hover:-translate-y-0.5 hover:shadow-[0_10px_28px_-4px_rgba(15,45,74,0.1)]"
               >
                 <div>
-                  <div className="flex items-center justify-between">
+                  <div className="flex items-center">
                     <Image
                       src={doc.image}
                       alt={doc.name}
@@ -701,9 +765,6 @@ export default function LandingPage() {
                       height={72}
                       className="h-18 w-18 rounded-full object-cover ring-2 ring-[#00A896]/35"
                     />
-                    <span className="rounded-full bg-[#E6F4F1] px-2.5 py-1 text-xs font-bold text-[#006B5F]">
-                      {doc.fee}
-                    </span>
                   </div>
 
                   <span className="mt-4 inline-block rounded-full bg-[#F3F7F6] px-2.5 py-0.5 text-[11px] font-bold text-[#0F2D4A]">
@@ -1084,11 +1145,11 @@ export default function LandingPage() {
               Services
             </h4>
             <ul className="mt-3 space-y-2 text-xs text-[#61727A]">
-              <li>General Physician (₱400)</li>
-              <li>Internal Medicine (₱800)</li>
-              <li>Pediatrics (₱800)</li>
-              <li>OB-GYN (₱800)</li>
-              <li>Medical Certificate (+₱200)</li>
+              <li>General Physician</li>
+              <li>Internal Medicine</li>
+              <li>Pediatrics</li>
+              <li>OB-GYN</li>
+              <li>Medical Certificate</li>
             </ul>
           </div>
 
@@ -1117,12 +1178,12 @@ export default function LandingPage() {
 
           <div>
             <h4 className="text-xs font-bold tracking-wider text-[#0F2D4A] uppercase">
-              Clinic &amp; Hours
+              Care &amp; Hours
             </h4>
             <ul className="mt-3 space-y-2 text-xs text-[#61727A]">
               <li className="flex items-start gap-2">
                 <MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#006B5F]" />
-                <span>Livingstone Tower, Mandaluyong, Manila</span>
+                <span>Online Nationwide · Philippines</span>
               </li>
               <li className="flex items-center gap-2">
                 <Clock className="h-3.5 w-3.5 shrink-0 text-[#006B5F]" />
@@ -1140,8 +1201,6 @@ export default function LandingPage() {
           © 2026 PADA Health. All rights reserved.
         </div>
       </footer>
-
-      <FloatingChatbot />
     </div>
   );
 }

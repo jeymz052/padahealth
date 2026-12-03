@@ -74,7 +74,7 @@ function getBotReply(input: string): { text: string; showBookLink?: boolean } {
     q.includes("hours")
   ) {
     return {
-      text: "Our main hub is at Livingstone Tower, Mandaluyong, Manila, and our online clinic operates 24 hours a day across the Philippines.",
+      text: "Our online clinic operates 24 hours a day across the Philippines.",
     };
   }
 
