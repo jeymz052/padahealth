@@ -34,7 +34,6 @@ export default function SecretaryDashboardView({
   const supabase = createClient();
 
   const [appointments, setAppointments] = useState(initialAppointments);
-  const [searchQuery, setSearchQuery] = useState("");
   const [updatingId, setUpdatingId] = useState<string | null>(null);
 
   const handleStatusAction = async (
@@ -77,8 +76,6 @@ export default function SecretaryDashboardView({
     <DashboardShell
       profile={profile}
       unreadNotifications={unreadNotifications}
-      searchQuery={searchQuery}
-      onSearchChange={setSearchQuery}
     >
       <div className="grid grid-cols-1 gap-5 xl:grid-cols-12">
         <div className="space-y-5 xl:col-span-8">
@@ -133,7 +130,6 @@ export default function SecretaryDashboardView({
             title="All Incoming Bookings"
             appointments={appointments}
             perspective="staff"
-            searchQuery={searchQuery}
             onStatusAction={handleStatusAction}
             updatingId={updatingId}
           />

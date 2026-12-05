@@ -4,7 +4,9 @@ import { useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
-import DashboardShell from "@/components/dashboard/DashboardShell";
+import DashboardShell, {
+  type DateRangeFilter,
+} from "@/components/dashboard/DashboardShell";
 import PastelStatCard from "@/components/dashboard/PastelStatCard";
 import {
   generate15MinSlots,
@@ -183,6 +185,10 @@ export default function PatientAppointmentsPageView({
   const [appointments, setAppointments] =
     useState<PatientAppointmentDetail[]>(initialAppointments);
   const [searchQuery, setSearchQuery] = useState("");
+  const [dateRange, setDateRange] = useState<DateRangeFilter>({
+    from: "",
+    to: "",
+  });
   const [viewTab, setViewTab] = useState<ViewTab>("upcoming");
   const [statusFilter, setStatusFilter] = useState<string>("all");
 
@@ -314,6 +320,9 @@ export default function PatientAppointmentsPageView({
       if (statusFilter !== "all" && a.status !== statusFilter) {
         return false;
       }
+      const apptDay = a.scheduled_at.slice(0, 10);
+      if (dateRange.from && apptDay < dateRange.from) return false;
+      if (dateRange.to && apptDay > dateRange.to) return false;
       if (searchQuery.trim()) {
         const q = searchQuery.toLowerCase();
         const hay = [
@@ -331,7 +340,7 @@ export default function PatientAppointmentsPageView({
       }
       return true;
     });
-  }, [appointments, viewTab, statusFilter, searchQuery]);
+  }, [appointments, viewTab, statusFilter, searchQuery, dateRange]);
 
   const handleOpenStorageFile = async (path: string) => {
     if (signedUrls[path]) {
@@ -404,6 +413,8 @@ export default function PatientAppointmentsPageView({
       unreadNotifications={unreadNotifications}
       searchQuery={searchQuery}
       onSearchChange={setSearchQuery}
+      dateRange={dateRange}
+      onDateRangeChange={setDateRange}
     >
       <div className="space-y-5">
         {/* Header */}

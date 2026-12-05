@@ -2,7 +2,9 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import DashboardShell from "@/components/dashboard/DashboardShell";
+import DashboardShell, {
+  type DateRangeFilter,
+} from "@/components/dashboard/DashboardShell";
 import PastelStatCard from "@/components/dashboard/PastelStatCard";
 import UpcomingAppointmentsRail from "@/components/dashboard/UpcomingAppointmentsRail";
 import AppointmentsTable from "@/components/dashboard/AppointmentsTable";
@@ -37,7 +39,17 @@ export default function PatientDashboardView({
   unreadNotifications: number;
   medCertFee?: number;
 }) {
-  const [searchQuery, setSearchQuery] = useState("");
+  const [dateRange, setDateRange] = useState<DateRangeFilter>({
+    from: "",
+    to: "",
+  });
+
+  const dateFilteredAppointments = appointments.filter((a) => {
+    const day = a.scheduled_at.slice(0, 10);
+    if (dateRange.from && day < dateRange.from) return false;
+    if (dateRange.to && day > dateRange.to) return false;
+    return true;
+  });
 
   const activeStatuses = [
     "pending_confirmation",
@@ -69,8 +81,8 @@ export default function PatientDashboardView({
     <DashboardShell
       profile={profile}
       unreadNotifications={unreadNotifications}
-      searchQuery={searchQuery}
-      onSearchChange={setSearchQuery}
+      dateRange={dateRange}
+      onDateRangeChange={setDateRange}
     >
       <div className="grid grid-cols-1 gap-5 xl:grid-cols-12">
         {/* Left / Center Main Column */}
@@ -248,9 +260,8 @@ export default function PatientDashboardView({
           {/* Appointments History Table */}
           <AppointmentsTable
             title="My Appointments"
-            appointments={appointments}
+            appointments={dateFilteredAppointments}
             perspective="patient"
-            searchQuery={searchQuery}
           />
         </div>
 

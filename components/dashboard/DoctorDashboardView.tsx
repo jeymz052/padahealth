@@ -1,9 +1,12 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
-import DashboardShell from "@/components/dashboard/DashboardShell";
+import DashboardShell, {
+  type DateRangeFilter,
+} from "@/components/dashboard/DashboardShell";
 import PastelStatCard from "@/components/dashboard/PastelStatCard";
 import {
   WeeklyBarChart,
@@ -13,22 +16,34 @@ import {
 import UpcomingAppointmentsRail from "@/components/dashboard/UpcomingAppointmentsRail";
 import AppointmentsTable from "@/components/dashboard/AppointmentsTable";
 import type { AppointmentRow, DashboardProfile } from "@/lib/types/dashboard";
-import { Users, Clock, CheckCircle2, CalendarCheck } from "lucide-react";
+import { Users, Clock, CheckCircle2, CalendarCheck, Stethoscope, CalendarPlus } from "lucide-react";
 
 export default function DoctorDashboardView({
   profile,
   appointments: initialAppointments,
+  followUpCount = 0,
   unreadNotifications,
 }: {
   profile: DashboardProfile;
   appointments: AppointmentRow[];
+  followUpCount?: number;
   unreadNotifications: number;
 }) {
   const router = useRouter();
   const supabase = createClient();
 
   const [appointments, setAppointments] = useState(initialAppointments);
-  const [searchQuery, setSearchQuery] = useState("");
+  const [dateRange, setDateRange] = useState<DateRangeFilter>({
+    from: "",
+    to: "",
+  });
+
+  const dateFilteredAppointments = appointments.filter((a) => {
+    const day = a.scheduled_at.slice(0, 10);
+    if (dateRange.from && day < dateRange.from) return false;
+    if (dateRange.to && day > dateRange.to) return false;
+    return true;
+  });
   const [updatingId, setUpdatingId] = useState<string | null>(null);
   const [todayStr, setTodayStr] = useState("");
 
@@ -89,11 +104,48 @@ export default function DoctorDashboardView({
     <DashboardShell
       profile={profile}
       unreadNotifications={unreadNotifications}
-      searchQuery={searchQuery}
-      onSearchChange={setSearchQuery}
+      dateRange={dateRange}
+      onDateRangeChange={setDateRange}
     >
       <div className="grid grid-cols-1 gap-5 xl:grid-cols-12">
         <div className="space-y-5 xl:col-span-8">
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#E2ECEE] bg-white px-5 py-3.5 shadow-2xs">
+            <div className="flex flex-wrap items-center gap-4 text-xs">
+              <span className="font-bold text-[#0D3B55]">
+                Follow-up Patients:{" "}
+                <span className="text-[#1D9A8E]">{followUpCount}</span>
+              </span>
+              <span className="text-[#6B8794]">
+                Upcoming:{" "}
+                <strong className="text-[#0D3B55]">
+                  {
+                    appointments.filter((a) =>
+                      ["confirmed", "assigned_to_doctor", "ongoing"].includes(
+                        a.status
+                      )
+                    ).length
+                  }
+                </strong>
+              </span>
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <Link
+                href="/dashboard/doctor/consultations"
+                className="inline-flex items-center gap-1.5 rounded-xl bg-[#1D9A8E] px-3.5 py-2 text-xs font-semibold text-white hover:bg-[#178177]"
+              >
+                <Stethoscope className="h-3.5 w-3.5" />
+                Open Consultations
+              </Link>
+              <Link
+                href="/dashboard/doctor/patients"
+                className="inline-flex items-center gap-1.5 rounded-xl border border-[#DCE7EC] bg-white px-3.5 py-2 text-xs font-semibold text-[#0D3B55] hover:bg-[#F4F8FA]"
+              >
+                <CalendarPlus className="h-3.5 w-3.5 text-[#1D9A8E]" />
+                My Patients
+              </Link>
+            </div>
+          </div>
+
           <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
             <PastelStatCard
               title="My Patients"
@@ -143,9 +195,8 @@ export default function DoctorDashboardView({
 
           <AppointmentsTable
             title="Assigned Patient Consultations"
-            appointments={appointments}
+            appointments={dateFilteredAppointments}
             perspective="doctor"
-            searchQuery={searchQuery}
             onStatusAction={handleStatusAction}
             updatingId={updatingId}
           />

@@ -52,7 +52,6 @@ export default function AdminDashboardView({
   const activeTab = searchParams.get("tab") ?? "overview";
 
   const [appointments, setAppointments] = useState(initialAppointments);
-  const [searchQuery, setSearchQuery] = useState("");
   const [updatingId, setUpdatingId] = useState<string | null>(null);
 
   const handleApprovePayment = async (appointmentId: string) => {
@@ -169,8 +168,6 @@ export default function AdminDashboardView({
     <DashboardShell
       profile={profile}
       unreadNotifications={unreadNotifications}
-      searchQuery={searchQuery}
-      onSearchChange={setSearchQuery}
     >
       {activeTab === "settings" ? (
         <AdminPaymentSettings initialMethods={paymentMethods} />
@@ -303,7 +300,6 @@ export default function AdminDashboardView({
               title="All Platform Bookings"
               appointments={appointments}
               perspective="admin"
-              searchQuery={searchQuery}
               onApprovePayment={handleApprovePayment}
               updatingId={updatingId}
             />

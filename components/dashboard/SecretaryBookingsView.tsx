@@ -1,0 +1,703 @@
+"use client";
+
+import { useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
+import { createClient } from "@/lib/supabase/client";
+import DashboardShell, {
+  type DateRangeFilter,
+} from "@/components/dashboard/DashboardShell";
+import PastelStatCard from "@/components/dashboard/PastelStatCard";
+import type { DashboardProfile } from "@/lib/types/dashboard";
+import {
+  AlertCircle,
+  CalendarClock,
+  CalendarDays,
+  CheckCircle2,
+  Clock,
+  ExternalLink,
+  Loader2,
+  Stethoscope,
+  UserCheck,
+  X,
+} from "lucide-react";
+
+export interface SecretaryDoctorOption {
+  user_id: string;
+  specialty: string;
+  is_available: boolean;
+  is_accepting_patients: boolean;
+  profile: { full_name: string } | null;
+}
+
+export interface SecretaryBookingRow {
+  id: string;
+  appointment_number: string;
+  patient_id: string;
+  doctor_id: string | null;
+  is_next_available_doctor: boolean;
+  consultation_type: string;
+  consultation_method: "chat" | "video";
+  scheduled_at: string;
+  status: string;
+  chief_complaint: string;
+  symptoms: string | null;
+  total_amount: number;
+  payment_status: string;
+  payment_method_name: string | null;
+  payment_reference_number: string | null;
+  payment_proof_url: string | null;
+  requested_reschedule_at: string | null;
+  reschedule_reason: string | null;
+  reschedule_status: "pending" | "approved" | "rejected" | null;
+  medical_certificate_requested: boolean;
+  secretary_notes: string | null;
+  created_at: string;
+  patient: {
+    full_name: string | null;
+    email: string | null;
+    mobile_number: string | null;
+  } | null;
+  doctor: {
+    user_id: string;
+    specialty: string;
+    profile?: { full_name: string | null } | null;
+  } | null;
+}
+
+type BookingTab =
+  | "all"
+  | "pending"
+  | "payment"
+  | "reschedule"
+  | "assigned"
+  | "completed";
+
+const STATUS_OPTIONS = [
+  "pending_confirmation",
+  "pending_payment",
+  "confirmed",
+  "assigned_to_doctor",
+  "ongoing",
+  "completed",
+  "cancelled",
+  "rescheduled",
+  "no_show",
+];
+
+function formatDateTime(iso: string | null | undefined): string {
+  if (!iso) return "—";
+  return new Date(iso).toLocaleString("en-PH", {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+    hour: "numeric",
+    minute: "2-digit",
+  });
+}
+
+export default function SecretaryBookingsView({
+  profile,
+  bookings: initialBookings,
+  doctors,
+  unreadNotifications,
+}: {
+  profile: DashboardProfile;
+  bookings: SecretaryBookingRow[];
+  doctors: SecretaryDoctorOption[];
+  unreadNotifications: number;
+}) {
+  const router = useRouter();
+  const supabase = createClient();
+
+  const [bookings, setBookings] = useState(initialBookings);
+  const [searchQuery, setSearchQuery] = useState("");
+  const [dateRange, setDateRange] = useState<DateRangeFilter>({
+    from: "",
+    to: "",
+  });
+  const [activeTab, setActiveTab] = useState<BookingTab>("all");
+
+  // Manage modal
+  const [selected, setSelected] = useState<SecretaryBookingRow | null>(null);
+  const [assignDoctorId, setAssignDoctorId] = useState("");
+  const [nextStatus, setNextStatus] = useState("");
+  const [notes, setNotes] = useState("");
+  const [saving, setSaving] = useState(false);
+  const [feedback, setFeedback] = useState<{
+    type: "success" | "error";
+    text: string;
+  } | null>(null);
+
+  const openModal = (b: SecretaryBookingRow) => {
+    setSelected(b);
+    setAssignDoctorId(b.doctor_id ?? "");
+    setNextStatus(b.status);
+    setNotes(b.secretary_notes ?? "");
+    setFeedback(null);
+  };
+
+  const pendingCount = useMemo(
+    () =>
+      bookings.filter((b) =>
+        ["pending_confirmation", "pending_payment"].includes(b.status)
+      ).length,
+    [bookings]
+  );
+
+  const paymentReviewCount = useMemo(
+    () => bookings.filter((b) => b.payment_status === "for_verification").length,
+    [bookings]
+  );
+
+  const rescheduleCount = useMemo(
+    () => bookings.filter((b) => b.reschedule_status === "pending").length,
+    [bookings]
+  );
+
+  const completedCount = useMemo(
+    () => bookings.filter((b) => b.status === "completed").length,
+    [bookings]
+  );
+
+  const filtered = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    return bookings.filter((b) => {
+      if (activeTab === "pending") {
+        if (!["pending_confirmation", "pending_payment"].includes(b.status)) {
+          return false;
+        }
+      } else if (activeTab === "payment") {
+        if (b.payment_status !== "for_verification") return false;
+      } else if (activeTab === "reschedule") {
+        if (b.reschedule_status !== "pending") return false;
+      } else if (activeTab === "assigned") {
+        if (!["confirmed", "assigned_to_doctor", "ongoing"].includes(b.status)) {
+          return false;
+        }
+      } else if (activeTab === "completed") {
+        if (b.status !== "completed") return false;
+      }
+
+      const day = b.scheduled_at.slice(0, 10);
+      if (dateRange.from && day < dateRange.from) return false;
+      if (dateRange.to && day > dateRange.to) return false;
+
+      if (!q) return true;
+      return [
+        b.appointment_number,
+        b.patient?.full_name,
+        b.patient?.email,
+        b.doctor?.profile?.full_name,
+        b.chief_complaint,
+        b.payment_reference_number,
+      ]
+        .filter(Boolean)
+        .join(" ")
+        .toLowerCase()
+        .includes(q);
+    });
+  }, [bookings, activeTab, searchQuery, dateRange]);
+
+  const handleSaveBooking = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!selected) return;
+    setSaving(true);
+    setFeedback(null);
+
+    const payload: Record<string, unknown> = {
+      doctor_id: assignDoctorId || null,
+      status: nextStatus,
+      secretary_notes: notes.trim() || null,
+    };
+    if (
+      ["confirmed", "assigned_to_doctor"].includes(nextStatus) &&
+      selected.status !== nextStatus
+    ) {
+      payload.confirmed_at = new Date().toISOString();
+    }
+
+    const { error } = await supabase
+      .from("appointments")
+      .update(payload)
+      .eq("id", selected.id);
+
+    setSaving(false);
+    if (error) {
+      setFeedback({ type: "error", text: error.message });
+      return;
+    }
+
+    const matchedDoc = doctors.find((d) => d.user_id === assignDoctorId);
+    setBookings((prev) =>
+      prev.map((b) =>
+        b.id === selected.id
+          ? {
+              ...b,
+              doctor_id: assignDoctorId || null,
+              status: nextStatus,
+              secretary_notes: notes.trim() || null,
+              doctor: matchedDoc
+                ? {
+                    user_id: matchedDoc.user_id,
+                    specialty: matchedDoc.specialty,
+                    profile: matchedDoc.profile,
+                  }
+                : null,
+            }
+          : b
+      )
+    );
+    setFeedback({ type: "success", text: "Booking updated and assigned." });
+    router.refresh();
+  };
+
+  const handleVerifyPayment = async (b: SecretaryBookingRow) => {
+    setSaving(true);
+    setFeedback(null);
+    const nextApptStatus =
+      b.status === "pending_payment"
+        ? b.doctor_id
+          ? "assigned_to_doctor"
+          : "confirmed"
+        : b.status;
+
+    const { error } = await supabase
+      .from("appointments")
+      .update({
+        payment_status: "paid",
+        status: nextApptStatus,
+        confirmed_at: new Date().toISOString(),
+      })
+      .eq("id", b.id);
+
+    setSaving(false);
+    if (error) {
+      setFeedback({ type: "error", text: error.message });
+      return;
+    }
+
+    setBookings((prev) =>
+      prev.map((item) =>
+        item.id === b.id
+          ? { ...item, payment_status: "paid", status: nextApptStatus }
+          : item
+      )
+    );
+    if (selected?.id === b.id) {
+      setSelected({ ...b, payment_status: "paid", status: nextApptStatus });
+      setNextStatus(nextApptStatus);
+    }
+    setFeedback({ type: "success", text: "Payment verified." });
+    router.refresh();
+  };
+
+  const handleRescheduleDecision = async (
+    b: SecretaryBookingRow,
+    decision: "approved" | "rejected"
+  ) => {
+    setSaving(true);
+    setFeedback(null);
+    const updates: Record<string, unknown> = {
+      reschedule_status: decision,
+    };
+    if (decision === "approved" && b.requested_reschedule_at) {
+      updates.scheduled_at = b.requested_reschedule_at;
+      updates.status = "rescheduled";
+    }
+
+    const { error } = await supabase
+      .from("appointments")
+      .update(updates)
+      .eq("id", b.id);
+
+    setSaving(false);
+    if (error) {
+      setFeedback({ type: "error", text: error.message });
+      return;
+    }
+
+    setBookings((prev) =>
+      prev.map((item) =>
+        item.id === b.id
+          ? {
+              ...item,
+              reschedule_status: decision,
+              scheduled_at:
+                decision === "approved" && b.requested_reschedule_at
+                  ? b.requested_reschedule_at
+                  : item.scheduled_at,
+              status: decision === "approved" ? "rescheduled" : item.status,
+            }
+          : item
+      )
+    );
+    setSelected(null);
+    router.refresh();
+  };
+
+  const handleOpenProof = async (path: string) => {
+    const { data } = await supabase.storage
+      .from("medical-attachments")
+      .createSignedUrl(path, 300);
+    if (data?.signedUrl) {
+      window.open(data.signedUrl, "_blank", "noopener,noreferrer");
+    }
+  };
+
+  return (
+    <DashboardShell
+      profile={profile}
+      unreadNotifications={unreadNotifications}
+      searchQuery={searchQuery}
+      onSearchChange={setSearchQuery}
+      dateRange={dateRange}
+      onDateRangeChange={setDateRange}
+    >
+      <div className="space-y-6">
+        <div>
+          <h2 className="text-xl font-bold tracking-tight text-[#0D3B55]">
+            All Incoming Bookings
+          </h2>
+          <p className="mt-0.5 text-xs text-[#6B8794]">
+            Confirm bookings, assign doctors, verify payments, approve
+            reschedules, and update consultation statuses.
+          </p>
+        </div>
+
+        <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
+          <PastelStatCard
+            title="Total Bookings"
+            value={bookings.length}
+            subtitle="All Time"
+            tone="blue"
+            icon={<CalendarDays className="h-4 w-4" />}
+          />
+          <PastelStatCard
+            title="Pending Action"
+            value={pendingCount}
+            subtitle="Confirm / Pay"
+            tone="peach"
+            icon={<Clock className="h-4 w-4" />}
+          />
+          <PastelStatCard
+            title="For Verification"
+            value={paymentReviewCount + rescheduleCount}
+            subtitle="Pay / Resched"
+            tone="pink"
+            icon={<UserCheck className="h-4 w-4" />}
+          />
+          <PastelStatCard
+            title="Completed"
+            value={completedCount}
+            subtitle="Done"
+            tone="green"
+            icon={<CheckCircle2 className="h-4 w-4" />}
+          />
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2 border-b border-[#E2ECEE] pb-3">
+          {(
+            [
+              { key: "all", label: "All", count: bookings.length },
+              { key: "pending", label: "Pending", count: pendingCount },
+              {
+                key: "payment",
+                label: "Payment Review",
+                count: paymentReviewCount,
+              },
+              {
+                key: "reschedule",
+                label: "Reschedule Requests",
+                count: rescheduleCount,
+              },
+              {
+                key: "assigned",
+                label: "Confirmed & Ongoing",
+                count: bookings.filter((b) =>
+                  ["confirmed", "assigned_to_doctor", "ongoing"].includes(
+                    b.status
+                  )
+                ).length,
+              },
+              { key: "completed", label: "Completed", count: completedCount },
+            ] as const
+          ).map((t) => (
+            <button
+              key={t.key}
+              type="button"
+              onClick={() => setActiveTab(t.key)}
+              className={`inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-semibold transition ${
+                activeTab === t.key
+                  ? "bg-[#073B3A] text-white"
+                  : "border border-[#DCE7EC] bg-white text-[#4C6B7A] hover:bg-[#F4F8FA]"
+              }`}
+            >
+              <span>{t.label}</span>
+              <span
+                className={`rounded-full px-1.5 py-0.5 text-[10px] ${
+                  activeTab === t.key
+                    ? "bg-white/20 text-white"
+                    : "bg-[#EFF5F7] text-[#355362]"
+                }`}
+              >
+                {t.count}
+              </span>
+            </button>
+          ))}
+        </div>
+
+        <div className="space-y-3">
+          {filtered.length === 0 ? (
+            <div className="rounded-2xl border border-[#E2ECEE] bg-white px-6 py-12 text-center text-xs text-[#6B8794]">
+              No bookings match the current filter.
+            </div>
+          ) : (
+            filtered.map((b) => (
+              <div
+                key={b.id}
+                className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-[#E2ECEE] bg-white p-4 shadow-2xs"
+              >
+                <div className="min-w-0 flex-1 space-y-1">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="font-mono text-xs font-bold text-[#1D9A8E]">
+                      {b.appointment_number}
+                    </span>
+                    <span className="rounded-full bg-[#EFF5F7] px-2.5 py-0.5 text-[11px] font-semibold capitalize text-[#0D3B55]">
+                      {b.status.replace(/_/g, " ")}
+                    </span>
+                    <span className="rounded-full bg-[#F8FBFD] px-2.5 py-0.5 text-[11px] font-medium capitalize text-[#4C6B7A]">
+                      Pay: {b.payment_status.replace(/_/g, " ")}
+                    </span>
+                    {b.reschedule_status === "pending" && (
+                      <span className="rounded-full bg-amber-50 px-2.5 py-0.5 text-[11px] font-semibold text-amber-700">
+                        Reschedule Pending
+                      </span>
+                    )}
+                  </div>
+                  <p className="text-sm font-bold text-[#0D3B55]">
+                    {b.patient?.full_name ?? "Patient"}{" "}
+                    <span className="text-xs font-normal text-[#6B8794]">
+                      · {b.consultation_type.replace(/_/g, " ")} (
+                      {b.consultation_method.toUpperCase()})
+                    </span>
+                  </p>
+                  <p className="text-xs text-[#4C6B7A]">
+                    <span className="font-semibold">Doctor:</span>{" "}
+                    {b.doctor?.profile?.full_name
+                      ? `Dr. ${b.doctor.profile.full_name}`
+                      : b.is_next_available_doctor
+                        ? "Next Available Doctor (Unassigned)"
+                        : "Unassigned"}{" "}
+                    · <span className="font-semibold">Schedule:</span>{" "}
+                    {formatDateTime(b.scheduled_at)}
+                  </p>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => openModal(b)}
+                    className="inline-flex items-center gap-1.5 rounded-xl bg-[#073B3A] px-3.5 py-2 text-xs font-semibold text-white hover:bg-[#0B5250]"
+                  >
+                    <Stethoscope className="h-3.5 w-3.5" />
+                    Confirm / Assign
+                  </button>
+                </div>
+              </div>
+            ))
+          )}
+        </div>
+      </div>
+
+      {/* MANAGE BOOKING MODAL */}
+      {selected && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+          <div className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-2xl border border-[#DCE7EC] bg-white p-6 text-xs shadow-xl">
+            <div className="flex items-start justify-between border-b border-[#EFF5F7] pb-3">
+              <div>
+                <span className="font-mono font-bold text-[#1D9A8E]">
+                  {selected.appointment_number}
+                </span>
+                <h3 className="mt-0.5 text-base font-bold text-[#0D3B55]">
+                  Manage Booking — {selected.patient?.full_name ?? "Patient"}
+                </h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setSelected(null)}
+                className="rounded-lg p-1.5 text-[#587482] hover:bg-[#EFF5F7]"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            {feedback && (
+              <div
+                className={`mt-3 flex items-center gap-2 rounded-xl border px-3 py-2 font-medium ${
+                  feedback.type === "success"
+                    ? "border-[#BBE5DC] bg-[#E8F8F4] text-[#116E63]"
+                    : "border-red-200 bg-red-50 text-red-700"
+                }`}
+              >
+                {feedback.type === "success" ? (
+                  <CheckCircle2 className="h-4 w-4" />
+                ) : (
+                  <AlertCircle className="h-4 w-4" />
+                )}
+                <span>{feedback.text}</span>
+              </div>
+            )}
+
+            {/* Payment Verification Box */}
+            <div className="mt-4 rounded-xl bg-[#F8FBFD] p-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <p className="font-bold text-[#0D3B55]">
+                    Payment: ₱{Number(selected.total_amount).toLocaleString()} (
+                    {selected.payment_status.replace(/_/g, " ")})
+                  </p>
+                  <p className="text-[#587482]">
+                    Method: {selected.payment_method_name || "—"} · Ref:{" "}
+                    {selected.payment_reference_number || "—"}
+                  </p>
+                </div>
+                <div className="flex items-center gap-2">
+                  {selected.payment_proof_url && (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        handleOpenProof(selected.payment_proof_url!)
+                      }
+                      className="inline-flex items-center gap-1 rounded-lg border border-[#DCE7EC] bg-white px-2.5 py-1.5 font-semibold text-[#0D3B55]"
+                    >
+                      <ExternalLink className="h-3.5 w-3.5 text-[#1D9A8E]" />
+                      Proof
+                    </button>
+                  )}
+                  {selected.payment_status !== "paid" && (
+                    <button
+                      type="button"
+                      onClick={() => handleVerifyPayment(selected)}
+                      disabled={saving}
+                      className="rounded-lg bg-[#1D9A8E] px-3 py-1.5 font-semibold text-white hover:bg-[#178177]"
+                    >
+                      Verify Paid
+                    </button>
+                  )}
+                </div>
+              </div>
+            </div>
+
+            {/* Reschedule Request Box */}
+            {selected.reschedule_status === "pending" && (
+              <div className="mt-3 rounded-xl border border-amber-200 bg-amber-50 p-4">
+                <p className="flex items-center gap-1.5 font-bold text-amber-800">
+                  <CalendarClock className="h-4 w-4" />
+                  Reschedule Requested:{" "}
+                  {formatDateTime(selected.requested_reschedule_at)}
+                </p>
+                {selected.reschedule_reason && (
+                  <p className="mt-1 text-amber-700">
+                    Reason: {selected.reschedule_reason}
+                  </p>
+                )}
+                <div className="mt-2.5 flex gap-2">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      handleRescheduleDecision(selected, "approved")
+                    }
+                    disabled={saving}
+                    className="rounded-lg bg-[#1D9A8E] px-3 py-1.5 font-semibold text-white"
+                  >
+                    Approve Reschedule
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      handleRescheduleDecision(selected, "rejected")
+                    }
+                    disabled={saving}
+                    className="rounded-lg bg-red-600 px-3 py-1.5 font-semibold text-white"
+                  >
+                    Reject
+                  </button>
+                </div>
+              </div>
+            )}
+
+            <form onSubmit={handleSaveBooking} className="mt-4 space-y-3">
+              <div>
+                <label className="mb-1 block font-semibold text-[#0D3B55]">
+                  Assign Doctor
+                </label>
+                <select
+                  value={assignDoctorId}
+                  onChange={(e) => setAssignDoctorId(e.target.value)}
+                  className="w-full rounded-xl border border-[#DCE7EC] px-3 py-2 text-[#0D3B55]"
+                >
+                  <option value="">Unassigned</option>
+                  {doctors.map((d) => (
+                    <option key={d.user_id} value={d.user_id}>
+                      Dr. {d.profile?.full_name ?? "Physician"} (
+                      {d.specialty.replace(/_/g, " ")})
+                      {!d.is_available ? " [Offline]" : ""}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div>
+                <label className="mb-1 block font-semibold text-[#0D3B55]">
+                  Appointment Status
+                </label>
+                <select
+                  value={nextStatus}
+                  onChange={(e) => setNextStatus(e.target.value)}
+                  className="w-full rounded-xl border border-[#DCE7EC] px-3 py-2 capitalize text-[#0D3B55]"
+                >
+                  {STATUS_OPTIONS.map((s) => (
+                    <option key={s} value={s}>
+                      {s.replace(/_/g, " ")}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div>
+                <label className="mb-1 block font-semibold text-[#0D3B55]">
+                  Secretary Notes
+                </label>
+                <textarea
+                  rows={2}
+                  value={notes}
+                  onChange={(e) => setNotes(e.target.value)}
+                  placeholder="Internal coordination notes..."
+                  className="w-full rounded-xl border border-[#DCE7EC] px-3 py-2 text-[#0D3B55]"
+                />
+              </div>
+
+              <div className="flex justify-end gap-2 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setSelected(null)}
+                  className="rounded-xl border border-[#DCE7EC] px-4 py-2 font-semibold text-[#4C6B7A]"
+                >
+                  Close
+                </button>
+                <button
+                  type="submit"
+                  disabled={saving}
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-[#073B3A] px-4 py-2 font-semibold text-white hover:bg-[#0B5250] disabled:opacity-60"
+                >
+                  {saving && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+                  Save Changes
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+    </DashboardShell>
+  );
+}

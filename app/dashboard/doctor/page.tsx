@@ -18,33 +18,41 @@ async function DoctorDashboardContent() {
 
   const supabase = await createClient();
 
-  const { data: appointments } = await supabase
-    .from("appointments")
-    .select(
+  const [{ data: appointments }, { count: followUpCount }] = await Promise.all([
+    supabase
+      .from("appointments")
+      .select(
+        `
+        id,
+        appointment_number,
+        patient_id,
+        doctor_id,
+        is_next_available_doctor,
+        consultation_type,
+        consultation_method,
+        scheduled_at,
+        status,
+        chief_complaint,
+        total_amount,
+        payment_status,
+        medical_certificate_requested,
+        patient:profiles!appointments_patient_id_fkey(full_name, email)
       `
-      id,
-      appointment_number,
-      patient_id,
-      doctor_id,
-      is_next_available_doctor,
-      consultation_type,
-      consultation_method,
-      scheduled_at,
-      status,
-      chief_complaint,
-      total_amount,
-      payment_status,
-      medical_certificate_requested,
-      patient:profiles!appointments_patient_id_fkey(full_name, email)
-    `
-    )
-    .eq("doctor_id", profile.id)
-    .order("scheduled_at", { ascending: false });
+      )
+      .eq("doctor_id", profile.id)
+      .order("scheduled_at", { ascending: false }),
+    supabase
+      .from("consultation_records")
+      .select("id", { count: "exact", head: true })
+      .eq("doctor_id", profile.id)
+      .not("recommended_follow_up_date", "is", null),
+  ]);
 
   return (
     <DoctorDashboardView
       profile={profile}
       appointments={(appointments as unknown as AppointmentRow[]) ?? []}
+      followUpCount={followUpCount ?? 0}
       unreadNotifications={unreadNotifications}
     />
   );
