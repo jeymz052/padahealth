@@ -1,11 +1,12 @@
 import { NextResponse } from "next/server";
 import { createClient as createSupabaseAdmin } from "@supabase/supabase-js";
 import { requireUserProfile } from "@/lib/auth/getCurrentProfile";
+import { hasSuperAdminAccess } from "@/lib/types/dashboard";
 
 export async function POST(request: Request) {
   try {
     const { profile } = await requireUserProfile();
-    if (profile.role !== "super_admin") {
+    if (!hasSuperAdminAccess(profile)) {
       return NextResponse.json({ error: "Forbidden" }, { status: 403 });
     }
 

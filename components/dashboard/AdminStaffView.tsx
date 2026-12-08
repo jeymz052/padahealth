@@ -5,7 +5,11 @@ import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import DashboardShell from "@/components/dashboard/DashboardShell";
 import PastelStatCard from "@/components/dashboard/PastelStatCard";
-import type { DashboardProfile } from "@/lib/types/dashboard";
+import {
+  formatConsultationTypeLabel,
+  type ConsultationTypeOption,
+  type DashboardProfile,
+} from "@/lib/types/dashboard";
 import {
   AlertCircle,
   CheckCircle2,
@@ -28,6 +32,7 @@ interface DoctorNested {
 export interface StaffMemberRow {
   id: string;
   role: "doctor" | "secretary" | "super_admin";
+  has_admin_access?: boolean;
   full_name: string;
   email: string;
   mobile_number: string | null;
@@ -35,6 +40,13 @@ export interface StaffMemberRow {
   created_at: string;
   doctor_profile: DoctorNested | DoctorNested[] | null;
 }
+
+const DEFAULT_SPECIALTY_OPTIONS = [
+  { code: "general_physician", name: "General Physician" },
+  { code: "internal_medicine", name: "Internal Medicine" },
+  { code: "pediatrics", name: "Pediatrics" },
+  { code: "ob_gyn", name: "OB-GYN" },
+];
 
 function normalizeOne<T>(val: T | T[] | null | undefined): T | null {
   if (!val) return null;
@@ -44,14 +56,21 @@ function normalizeOne<T>(val: T | T[] | null | undefined): T | null {
 export default function AdminStaffView({
   profile,
   staff: initialStaff,
+  consultationTypes = [],
   unreadNotifications,
 }: {
   profile: DashboardProfile;
   staff: StaffMemberRow[];
+  consultationTypes?: ConsultationTypeOption[];
   unreadNotifications: number;
 }) {
   const router = useRouter();
   const supabase = createClient();
+
+  const specialtyOptions =
+    consultationTypes.length > 0
+      ? consultationTypes
+      : DEFAULT_SPECIALTY_OPTIONS;
 
   const [staff, setStaff] = useState(initialStaff);
   const [searchQuery, setSearchQuery] = useState("");
@@ -294,14 +313,19 @@ export default function AdminStaffView({
                         {member.full_name}
                       </td>
                       <td className="py-3 pr-4 capitalize text-[#4C6B7A]">
-                        {member.role.replace(/_/g, " ")}
+                        <span>{member.role.replace(/_/g, " ")}</span>
+                        {member.role === "doctor" && member.has_admin_access && (
+                          <span className="ml-1.5 inline-flex items-center rounded-full bg-[#E8F8F4] px-2 py-0.5 text-[10px] font-bold text-[#116E63]">
+                            Owner Admin
+                          </span>
+                        )}
                       </td>
                       <td className="py-3 pr-4 text-[#4C6B7A]">
                         {member.email}
                       </td>
-                      <td className="py-3 pr-4 capitalize text-[#4C6B7A]">
+                      <td className="py-3 pr-4 text-[#4C6B7A]">
                         {doc
-                          ? `${doc.specialty.replace(/_/g, " ")}${
+                          ? `${formatConsultationTypeLabel(doc.specialty)}${
                               doc.prc_license_number
                                 ? ` · PRC ${doc.prc_license_number}`
                                 : ""
@@ -445,14 +469,11 @@ export default function AdminStaffView({
                       onChange={(e) => setSpecialty(e.target.value)}
                       className="w-full rounded-xl border border-[#DCE7EC] px-3 py-2 text-[#0D3B55]"
                     >
-                      <option value="general_physician">
-                        General Physician
-                      </option>
-                      <option value="internal_medicine">
-                        Internal Medicine
-                      </option>
-                      <option value="pediatrics">Pediatrics</option>
-                      <option value="ob_gyn">OB-GYN</option>
+                      {specialtyOptions.map((opt) => (
+                        <option key={opt.code} value={opt.code}>
+                          {opt.name}
+                        </option>
+                      ))}
                     </select>
                   </div>
                   <div>

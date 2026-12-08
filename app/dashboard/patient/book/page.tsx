@@ -7,16 +7,16 @@ import {
 } from "@/lib/auth/getCurrentProfile";
 import BookConsultationPageView from "@/components/dashboard/BookConsultationPageView";
 import PadaLoadingScreen from "@/components/ui/PadaLoadingScreen";
-import type {
+import { hasSuperAdminAccess, type 
   ConsultationTypeOption,
   DoctorOption,
   PaymentMethodOption,
-} from "@/lib/types/dashboard";
+ } from "@/lib/types/dashboard";
 
 async function BookConsultationContent() {
   const { profile, unreadNotifications } = await requireUserProfile();
 
-  if (profile.role !== "patient" && profile.role !== "super_admin") {
+  if (profile.role !== "patient" && !hasSuperAdminAccess(profile)) {
     redirect(ROLE_HOME_PATH[profile.role]);
   }
 

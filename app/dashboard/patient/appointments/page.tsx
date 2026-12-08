@@ -5,6 +5,7 @@ import {
   requireUserProfile,
   ROLE_HOME_PATH,
 } from "@/lib/auth/getCurrentProfile";
+import { hasSuperAdminAccess } from "@/lib/types/dashboard";
 import PatientAppointmentsPageView, {
   type PatientAppointmentDetail,
 } from "@/components/dashboard/PatientAppointmentsPageView";
@@ -13,7 +14,7 @@ import PadaLoadingScreen from "@/components/ui/PadaLoadingScreen";
 async function PatientAppointmentsContent() {
   const { profile, unreadNotifications } = await requireUserProfile();
 
-  if (profile.role !== "patient" && profile.role !== "super_admin") {
+  if (profile.role !== "patient" && !hasSuperAdminAccess(profile)) {
     redirect(ROLE_HOME_PATH[profile.role]);
   }
 

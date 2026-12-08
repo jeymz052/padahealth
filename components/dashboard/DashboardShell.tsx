@@ -276,6 +276,20 @@ export default function DashboardShell({
   };
 
   const navItems = ROLE_NAV_ITEMS[profile.role] ?? ROLE_NAV_ITEMS.patient;
+  const isDoctorWithAdminAccess =
+    profile.role === "doctor" && Boolean(profile.has_admin_access);
+  const adminNavItems = isDoctorWithAdminAccess
+    ? ROLE_NAV_ITEMS.super_admin
+        .filter((item) => item.href !== "/dashboard/admin/profile")
+        .map((item) =>
+          item.href === "/dashboard/admin"
+            ? { ...item, label: "Admin Overview" }
+            : item
+        )
+    : [];
+  const roleLabel = isDoctorWithAdminAccess
+    ? "Doctor · Owner Admin"
+    : ROLE_LABELS[profile.role];
 
   const handleSignOut = async () => {
     setSigningOut(true);
@@ -311,7 +325,7 @@ export default function DashboardShell({
                 PADA Health
               </span>
               <span className="block text-[10px] uppercase tracking-wider text-emerald-200/80">
-                {ROLE_LABELS[profile.role]}
+                {roleLabel}
               </span>
             </div>
           </Link>
@@ -336,7 +350,7 @@ export default function DashboardShell({
 
             return (
               <Link
-                key={item.label}
+                key={item.href}
                 href={item.href}
                 onClick={() => setMobileOpen(false)}
                 className={`flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-medium transition-colors ${isActive
@@ -349,6 +363,36 @@ export default function DashboardShell({
               </Link>
             );
           })}
+
+          {isDoctorWithAdminAccess && (
+            <div className="pt-4">
+              <p className="mb-1.5 px-3.5 text-[10px] font-bold uppercase tracking-wider text-emerald-200/60">
+                Owner · Super Admin
+              </p>
+              <div className="space-y-1">
+                {adminNavItems.map((item) => {
+                  const Icon = item.icon;
+                  const baseHref = item.href.split("?")[0];
+                  const isActive = pathname === item.href || pathname === baseHref;
+
+                  return (
+                    <Link
+                      key={item.href}
+                      href={item.href}
+                      onClick={() => setMobileOpen(false)}
+                      className={`flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-medium transition-colors ${isActive
+                        ? "bg-white/15 text-white shadow-xs"
+                        : "text-emerald-100/75 hover:bg-white/10 hover:text-white"
+                        }`}
+                    >
+                      <Icon className="h-4 w-4 shrink-0" />
+                      <span>{item.label}</span>
+                    </Link>
+                  );
+                })}
+              </div>
+            </div>
+          )}
         </nav>
       </div>
 

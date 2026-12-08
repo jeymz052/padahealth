@@ -10,12 +10,12 @@ import AdminSettingsView, {
   type SystemSettingsRow,
 } from "@/components/dashboard/AdminSettingsView";
 import PadaLoadingScreen from "@/components/ui/PadaLoadingScreen";
-import type { PaymentMethodOption } from "@/lib/types/dashboard";
+import { hasSuperAdminAccess, type  PaymentMethodOption  } from "@/lib/types/dashboard";
 
 async function AdminSettingsContent() {
   const { profile, unreadNotifications } = await requireUserProfile();
 
-  if (profile.role !== "super_admin") {
+  if (!hasSuperAdminAccess(profile)) {
     redirect(ROLE_HOME_PATH[profile.role]);
   }
 
@@ -32,7 +32,7 @@ async function AdminSettingsContent() {
         .maybeSingle(),
       supabase
         .from("consultation_types")
-        .select("code, name, tier, base_fee, description, is_active")
+        .select("code, name, tier, category, base_fee, description, is_active")
         .order("base_fee", { ascending: true }),
       supabase
         .from("payment_methods")

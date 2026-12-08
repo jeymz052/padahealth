@@ -33,11 +33,24 @@ export async function requireUserProfile(): Promise<{
     redirect("/auth");
   }
 
-  const { data: profileRow } = await supabase
+  let { data: profileRow, error: profileError } = await supabase
     .from("profiles")
-    .select("id, role, full_name, email, mobile_number, avatar_url")
+    .select(
+      "id, role, has_admin_access, full_name, email, mobile_number, avatar_url"
+    )
     .eq("id", user.id)
     .maybeSingle();
+
+  if (profileError) {
+    const fallback = await supabase
+      .from("profiles")
+      .select("id, role, full_name, email, mobile_number, avatar_url")
+      .eq("id", user.id)
+      .maybeSingle();
+    profileRow = fallback.data
+      ? { ...fallback.data, has_admin_access: false }
+      : null;
+  }
 
   const { count: unreadCount } = await supabase
     .from("notifications")
@@ -56,6 +69,9 @@ export async function requireUserProfile(): Promise<{
   const profile: DashboardProfile = {
     id: user.id,
     role: resolvedRole,
+    has_admin_access: Boolean(
+      (profileRow as { has_admin_access?: boolean } | null)?.has_admin_access
+    ),
     full_name:
       profileRow?.full_name ||
       user.user_metadata?.full_name ||

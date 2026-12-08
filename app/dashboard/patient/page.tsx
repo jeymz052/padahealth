@@ -7,12 +7,12 @@ import {
 } from "@/lib/auth/getCurrentProfile";
 import PatientDashboardView from "@/components/dashboard/PatientDashboardView";
 import PadaLoadingScreen from "@/components/ui/PadaLoadingScreen";
-import type { AppointmentRow } from "@/lib/types/dashboard";
+import { hasSuperAdminAccess, type  AppointmentRow  } from "@/lib/types/dashboard";
 
 async function PatientDashboardContent() {
   const { profile, unreadNotifications } = await requireUserProfile();
 
-  if (profile.role !== "patient" && profile.role !== "super_admin") {
+  if (profile.role !== "patient" && !hasSuperAdminAccess(profile)) {
     redirect(ROLE_HOME_PATH[profile.role]);
   }
 

@@ -4,13 +4,14 @@ import {
   requireUserProfile,
   ROLE_HOME_PATH,
 } from "@/lib/auth/getCurrentProfile";
+import { hasSuperAdminAccess } from "@/lib/types/dashboard";
 import ProfileSettingsView from "@/components/dashboard/ProfileSettingsView";
 import PadaLoadingScreen from "@/components/ui/PadaLoadingScreen";
 
 async function AdminProfileContent() {
   const { profile, unreadNotifications } = await requireUserProfile();
 
-  if (profile.role !== "super_admin") {
+  if (!hasSuperAdminAccess(profile)) {
     redirect(ROLE_HOME_PATH[profile.role]);
   }
 

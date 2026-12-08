@@ -3,10 +3,33 @@ export type UserRole = "patient" | "doctor" | "secretary" | "super_admin";
 export interface DashboardProfile {
   id: string;
   role: UserRole;
+  has_admin_access?: boolean;
   full_name: string;
   email: string;
   mobile_number: string | null;
   avatar_url: string | null;
+}
+
+export function hasSuperAdminAccess(
+  profile: Pick<DashboardProfile, "role" | "has_admin_access">
+): boolean {
+  return profile.role === "super_admin" || Boolean(profile.has_admin_access);
+}
+
+const KNOWN_CONSULTATION_LABELS: Record<string, string> = {
+  general_physician: "General Physician",
+  internal_medicine: "Internal Medicine",
+  pediatrics: "Pediatrics",
+  ob_gyn: "OB-GYN",
+};
+
+export function formatConsultationTypeLabel(code: string): string {
+  if (KNOWN_CONSULTATION_LABELS[code]) return KNOWN_CONSULTATION_LABELS[code];
+  return code
+    .split("_")
+    .filter(Boolean)
+    .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
+    .join(" ");
 }
 
 export interface AppointmentRow {
@@ -76,6 +99,7 @@ export interface ConsultationTypeOption {
   code: string;
   name: string;
   tier: "gp" | "specialist";
+  category?: string;
   base_fee: number;
   description: string | null;
 }

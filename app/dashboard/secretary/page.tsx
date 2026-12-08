@@ -7,10 +7,10 @@ import {
   ROLE_HOME_PATH,
 } from "@/lib/auth/getCurrentProfile";
 import SecretaryDashboardView from "@/components/dashboard/SecretaryDashboardView";
-import type {
+import { hasSuperAdminAccess, type 
   AdminDashboardStats,
   AppointmentRow,
-} from "@/lib/types/dashboard";
+ } from "@/lib/types/dashboard";
 
 const EMPTY_STATS: AdminDashboardStats = {
   total_consultations_today: 0,
@@ -26,7 +26,7 @@ const EMPTY_STATS: AdminDashboardStats = {
 async function SecretaryDashboardContent() {
   const { profile, unreadNotifications } = await requireUserProfile();
 
-  if (profile.role !== "secretary" && profile.role !== "super_admin") {
+  if (profile.role !== "secretary" && !hasSuperAdminAccess(profile)) {
     redirect(ROLE_HOME_PATH[profile.role]);
   }
 

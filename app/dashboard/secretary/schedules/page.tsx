@@ -5,6 +5,7 @@ import {
   requireUserProfile,
   ROLE_HOME_PATH,
 } from "@/lib/auth/getCurrentProfile";
+import { hasSuperAdminAccess } from "@/lib/types/dashboard";
 import SecretarySchedulesView, {
   type StaffDoctorRow,
   type StaffScheduleRow,
@@ -14,7 +15,7 @@ import PadaLoadingScreen from "@/components/ui/PadaLoadingScreen";
 async function SecretarySchedulesContent() {
   const { profile, unreadNotifications } = await requireUserProfile();
 
-  if (profile.role !== "secretary" && profile.role !== "super_admin") {
+  if (profile.role !== "secretary" && !hasSuperAdminAccess(profile)) {
     redirect(ROLE_HOME_PATH[profile.role]);
   }
 

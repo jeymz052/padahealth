@@ -5,6 +5,7 @@ import {
   requireUserProfile,
   ROLE_HOME_PATH,
 } from "@/lib/auth/getCurrentProfile";
+import { hasSuperAdminAccess } from "@/lib/types/dashboard";
 import ProfileSettingsView, {
   type PatientSettingsData,
 } from "@/components/dashboard/ProfileSettingsView";
@@ -13,7 +14,7 @@ import PadaLoadingScreen from "@/components/ui/PadaLoadingScreen";
 async function PatientProfileContent() {
   const { profile, unreadNotifications } = await requireUserProfile();
 
-  if (profile.role !== "patient" && profile.role !== "super_admin") {
+  if (profile.role !== "patient" && !hasSuperAdminAccess(profile)) {
     redirect(ROLE_HOME_PATH[profile.role]);
   }
 

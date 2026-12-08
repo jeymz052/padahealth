@@ -7,7 +7,10 @@ import DashboardShell, {
   type DateRangeFilter,
 } from "@/components/dashboard/DashboardShell";
 import PastelStatCard from "@/components/dashboard/PastelStatCard";
-import type { DashboardProfile } from "@/lib/types/dashboard";
+import {
+  formatConsultationTypeLabel,
+  type DashboardProfile,
+} from "@/lib/types/dashboard";
 import {
   Activity,
   AlertCircle,
@@ -738,7 +741,7 @@ export default function DoctorConsultationsView({
                     <p className="text-sm font-bold text-[#0D3B55]">
                       {appt.patient?.full_name ?? "Patient"}{" "}
                       <span className="text-xs font-normal text-[#6B8794]">
-                        · {CONSULTATION_TYPE_LABELS[appt.consultation_type] ?? appt.consultation_type}
+                        · {formatConsultationTypeLabel(appt.consultation_type)}
                       </span>
                     </p>
                     <p className="line-clamp-1 text-xs text-[#4C6B7A]">

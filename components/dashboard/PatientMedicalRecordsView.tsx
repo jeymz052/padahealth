@@ -8,7 +8,10 @@ import DashboardShell, {
   type DateRangeFilter,
 } from "@/components/dashboard/DashboardShell";
 import PastelStatCard from "@/components/dashboard/PastelStatCard";
-import type { DashboardProfile } from "@/lib/types/dashboard";
+import {
+  formatConsultationTypeLabel,
+  type DashboardProfile,
+} from "@/lib/types/dashboard";
 import {
   Activity,
   AlertCircle,
@@ -313,8 +316,7 @@ export default function PatientMedicalRecordsView({
       if (!normalizedQuery) return true;
       const rec = normalizeRecord(appt.consultation_record);
       const docName = appt.doctor?.profile?.full_name ?? "";
-      const typeLabel =
-        CONSULTATION_TYPE_LABELS[appt.consultation_type] ?? appt.consultation_type;
+      const typeLabel = formatConsultationTypeLabel(appt.consultation_type);
       const haystack = [
         appt.appointment_number,
         docName,
@@ -844,9 +846,9 @@ export default function PatientMedicalRecordsView({
                 const doctorName = appt.doctor?.profile?.full_name
                   ? `Dr. ${appt.doctor.profile.full_name}`
                   : "Assigned Physician";
-                const specialtyLabel =
-                  CONSULTATION_TYPE_LABELS[appt.consultation_type] ??
-                  appt.consultation_type;
+                const specialtyLabel = formatConsultationTypeLabel(
+                  appt.consultation_type
+                );
 
                 return (
                   <div
@@ -1361,8 +1363,7 @@ export default function PatientMedicalRecordsView({
                     {selectedAppt.appointment_number}
                   </span>
                   <span className="rounded-full bg-[#E6F7EE] px-2.5 py-0.5 text-[11px] font-semibold text-[#138A72]">
-                    {CONSULTATION_TYPE_LABELS[selectedAppt.consultation_type] ??
-                      selectedAppt.consultation_type}
+                    {formatConsultationTypeLabel(selectedAppt.consultation_type)}
                   </span>
                 </div>
                 <h3 className="mt-1 text-lg font-bold text-[#0D3B55]">

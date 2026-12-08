@@ -55,14 +55,6 @@ const DOCTORS = [
     facebookUrl: "https://web.facebook.com/profile.php?id=61595064144789",
   },
   {
-    name: "Dr. Alexander Gioskos",
-    specialty: "General Practitioner",
-    fee: "₱400",
-    image: "/images/doctors/doctor-2.png",
-    bio: "Consult Dr. Gioskos about general health concerns and receive medical advice and guidance on appropriate next steps.",
-    facebookUrl: "https://web.facebook.com/profile.php?id=61596090084195",
-  },
-  {
     name: "Dr. Benjamin Chan",
     specialty: "General Practitioner",
     fee: "₱400",
@@ -737,7 +729,7 @@ export default function LandingPage({
             </Link>
           </div>
 
-          <div className="mt-9 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="mt-9 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
             {DOCTORS.map((doc) => (
               <div
                 key={doc.name}

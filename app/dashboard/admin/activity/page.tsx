@@ -5,6 +5,7 @@ import {
   requireUserProfile,
   ROLE_HOME_PATH,
 } from "@/lib/auth/getCurrentProfile";
+import { hasSuperAdminAccess } from "@/lib/types/dashboard";
 import AdminActivityView, {
   type ActivityLogRow,
 } from "@/components/dashboard/AdminActivityView";
@@ -13,7 +14,7 @@ import PadaLoadingScreen from "@/components/ui/PadaLoadingScreen";
 async function AdminActivityContent() {
   const { profile, unreadNotifications } = await requireUserProfile();
 
-  if (profile.role !== "super_admin") {
+  if (!hasSuperAdminAccess(profile)) {
     redirect(ROLE_HOME_PATH[profile.role]);
   }
 
