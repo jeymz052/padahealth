@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
+import { triggerAppointmentNotification } from "@/lib/notifications/client";
 import DashboardShell, {
   type DateRangeFilter,
 } from "@/components/dashboard/DashboardShell";
@@ -279,6 +280,10 @@ export default function PatientAppointmentsPageView({
       )
     );
     setRescheduleAppt(null);
+    triggerAppointmentNotification({
+      event: "reschedule_requested",
+      appointmentId: rescheduleAppt.id,
+    });
     router.refresh();
   };
 
@@ -381,6 +386,11 @@ export default function PatientAppointmentsPageView({
           : null
       );
     }
+    triggerAppointmentNotification({
+      event: "appointment_cancelled",
+      appointmentId: appt.id,
+      reason: "Cancelled by patient via portal",
+    });
     router.refresh();
   };
 

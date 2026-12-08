@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
+import { triggerAppointmentNotification } from "@/lib/notifications/client";
 import PaymentMethodLogo from "@/components/dashboard/PaymentMethodLogo";
 import {
   generate15MinSlots,
@@ -400,6 +401,11 @@ export default function BookingWizard({
         setSubmitting(false);
         return;
       }
+
+      triggerAppointmentNotification({
+        event: "booking_created",
+        appointmentId: inserted.id,
+      });
 
       for (const file of files) {
         const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, "_");

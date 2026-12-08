@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
+import { triggerAppointmentNotification } from "@/lib/notifications/client";
 import DashboardShell, {
   type DateRangeFilter,
 } from "@/components/dashboard/DashboardShell";
@@ -488,6 +489,10 @@ export default function DoctorConsultationsView({
       )
     );
     setFeedback({ type: "success", text: "Consultation started." });
+    triggerAppointmentNotification({
+      event: "consultation_started",
+      appointmentId: appt.id,
+    });
     router.refresh();
   };
 
@@ -536,6 +541,10 @@ export default function DoctorConsultationsView({
           : a
       )
     );
+    triggerAppointmentNotification({
+      event: "consultation_completed",
+      appointmentId: selectedAppt.id,
+    });
     setFeedback({
       type: "success",
       text: "Consultation marked as completed and saved to the patient's profile.",

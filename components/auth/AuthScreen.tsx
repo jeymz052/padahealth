@@ -65,28 +65,10 @@ export default function AuthScreen({
     setLoading(false);
   };
 
-  const handleGoogleSignIn = async () => {
+  const handleGoogleSignIn = () => {
     setError(null);
     setGoogleLoading(true);
-    try {
-      const { error: oauthError } = await supabase.auth.signInWithOAuth({
-        provider: "google",
-        options: {
-          redirectTo: `${window.location.origin}/auth/callback?next=${encodeURIComponent(nextPath)}`,
-          queryParams: {
-            access_type: "offline",
-            prompt: "consent",
-          },
-        },
-      });
-      if (oauthError) {
-        setError(oauthError.message);
-        setGoogleLoading(false);
-      }
-    } catch {
-      setError("Unable to start Google sign-in. Please try again.");
-      setGoogleLoading(false);
-    }
+    window.location.href = `/api/auth/google?next=${encodeURIComponent(nextPath)}`;
   };
 
   const handleSignIn = async (e: React.FormEvent) => {

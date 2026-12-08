@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
+import { triggerAppointmentNotification } from "@/lib/notifications/client";
 import DashboardShell, {
   type DateRangeFilter,
 } from "@/components/dashboard/DashboardShell";
@@ -263,6 +264,10 @@ export default function SecretaryBookingsView({
       )
     );
     setFeedback({ type: "success", text: "Booking updated and assigned." });
+    triggerAppointmentNotification({
+      event: nextStatus === "cancelled" ? "appointment_cancelled" : "booking_updated",
+      appointmentId: selected.id,
+    });
     router.refresh();
   };
 
@@ -313,6 +318,10 @@ export default function SecretaryBookingsView({
       setNextStatus(nextApptStatus);
     }
     setFeedback({ type: "success", text: "Payment verified." });
+    triggerAppointmentNotification({
+      event: "payment_verified",
+      appointmentId: b.id,
+    });
     router.refresh();
   };
 
@@ -357,6 +366,11 @@ export default function SecretaryBookingsView({
       )
     );
     setSelected(null);
+    triggerAppointmentNotification({
+      event: "reschedule_decision",
+      appointmentId: b.id,
+      decision,
+    });
     router.refresh();
   };
 

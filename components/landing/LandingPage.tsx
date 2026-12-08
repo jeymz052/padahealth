@@ -218,6 +218,7 @@ export default function LandingPage({
     doctorName?: string;
     specialty?: string;
     issuedAt?: string;
+    consultationDate?: string;
   } | null>(null);
 
   const filteredLocations =
@@ -947,6 +948,31 @@ export default function LandingPage({
                         </span>
                         )
                       </p>
+                      {(certResult.consultationDate || certResult.issuedAt) && (
+                        <p className="mt-1 text-xs">
+                          Date of Consultation:{" "}
+                          <span className="font-semibold">
+                            {(() => {
+                              const raw =
+                                certResult.consultationDate ||
+                                certResult.issuedAt ||
+                                "";
+                              // Format ISO timestamps nicely; keep legacy strings like "10-8-2026" readable
+                              if (raw.includes("T") || /^\d{4}-\d{2}-\d{2}/.test(raw)) {
+                                const d = new Date(raw);
+                                if (!Number.isNaN(d.getTime())) {
+                                  return d.toLocaleDateString("en-PH", {
+                                    month: "short",
+                                    day: "numeric",
+                                    year: "numeric",
+                                  });
+                                }
+                              }
+                              return raw;
+                            })()}
+                          </span>
+                        </p>
+                      )}
                     </div>
                   </div>
                 ) : (

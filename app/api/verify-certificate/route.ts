@@ -80,6 +80,7 @@ export async function POST(request: Request) {
           valid: true,
           certificateNumber: legacyCert.certificate_number,
           issuedAt: legacyCert.issue_date ?? legacyCert.created_at,
+          consultationDate: legacyCert.issue_date ?? legacyCert.created_at,
           doctorName: legacyCert.issuing_physician || "PADA Health Physician",
           specialty: "General Practitioner",
         });
@@ -119,6 +120,7 @@ export async function POST(request: Request) {
         valid: true,
         certificateNumber: localLegacyCert.certificate_number,
         issuedAt: localLegacyCert.issue_date ?? localLegacyCert.created_at,
+        consultationDate: localLegacyCert.issue_date ?? localLegacyCert.created_at,
         doctorName: localLegacyCert.issuing_physician || "PADA Health Physician",
         specialty: "General Practitioner",
       });
@@ -133,6 +135,7 @@ export async function POST(request: Request) {
         issued_at,
         valid_from,
         valid_until,
+        appointment:appointments!medical_certificates_appointment_id_fkey(scheduled_at),
         patient:profiles!medical_certificates_patient_id_fkey(full_name),
         doctor:doctor_profiles!medical_certificates_doctor_id_fkey(
           specialty,
@@ -166,11 +169,15 @@ export async function POST(request: Request) {
       specialty?: string;
       profile?: { full_name?: string };
     } | null;
+    const apptObj = data.appointment as unknown as {
+      scheduled_at?: string;
+    } | null;
 
     return NextResponse.json({
       valid: true,
       certificateNumber: data.certificate_number,
       issuedAt: data.issued_at,
+      consultationDate: apptObj?.scheduled_at ?? data.issued_at,
       validFrom: data.valid_from,
       validUntil: data.valid_until,
       doctorName: doctorObj?.profile?.full_name ?? "PADA Health Physician",

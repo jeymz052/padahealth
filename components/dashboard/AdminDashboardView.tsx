@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
+import { triggerAppointmentNotification } from "@/lib/notifications/client";
 import DashboardShell from "@/components/dashboard/DashboardShell";
 import PastelStatCard from "@/components/dashboard/PastelStatCard";
 import {
@@ -121,6 +122,11 @@ export default function AdminDashboardView({
             : a
         )
       );
+      triggerAppointmentNotification({
+        event: "reschedule_decision",
+        appointmentId: appt.id,
+        decision: "approved",
+      });
       router.refresh();
     }
     setUpdatingId(null);
@@ -152,6 +158,11 @@ export default function AdminDashboardView({
             : a
         )
       );
+      triggerAppointmentNotification({
+        event: "reschedule_decision",
+        appointmentId: appt.id,
+        decision: "rejected",
+      });
       router.refresh();
     }
     setUpdatingId(null);
