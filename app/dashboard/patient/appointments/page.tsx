@@ -55,11 +55,13 @@ async function PatientAppointmentsContent() {
       completed_at,
       cancelled_at,
       cancellation_reason,
+      consultation_link,
       secretary_notes,
       created_at,
       doctor:doctor_profiles!appointments_doctor_id_fkey(
         user_id,
         specialty,
+        fb_link,
         profile:profiles!doctor_profiles_user_id_fkey(full_name)
       ),
       attachments:appointment_attachments(

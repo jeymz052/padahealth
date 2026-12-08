@@ -7,7 +7,6 @@ import { createClient } from "@/lib/supabase/client";
 import DashboardShell, {
   type DateRangeFilter,
 } from "@/components/dashboard/DashboardShell";
-import PastelStatCard from "@/components/dashboard/PastelStatCard";
 import {
   formatConsultationTypeLabel,
   type DashboardProfile,
@@ -15,7 +14,6 @@ import {
 import {
   Activity,
   AlertCircle,
-  CalendarCheck,
   CalendarClock,
   CalendarPlus,
   CheckCircle2,
@@ -297,13 +295,6 @@ export default function PatientMedicalRecordsView({
       ({ att }) => att.description === "Medical Certificate"
     );
   }, [allAttachments]);
-
-  const followUpCount = useMemo(() => {
-    return clinicalAppointments.filter((appt) => {
-      const rec = normalizeRecord(appt.consultation_record);
-      return Boolean(rec?.recommended_follow_up_date);
-    }).length;
-  }, [clinicalAppointments]);
 
   // Search filtering
   const normalizedQuery = searchQuery.trim().toLowerCase();
@@ -636,38 +627,6 @@ export default function PatientMedicalRecordsView({
             </button>
           </div>
         )}
-
-        {/* 4 Pastel KPI Cards */}
-        <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
-          <PastelStatCard
-            title="Consultation Records"
-            value={clinicalAppointments.length}
-            subtitle="Completed"
-            tone="blue"
-            icon={<FileText className="h-4 w-4" />}
-          />
-          <PastelStatCard
-            title="Prescriptions"
-            value={allPrescriptions.length + uploadedPrescriptions.length}
-            subtitle="Issued"
-            tone="pink"
-            icon={<Pill className="h-4 w-4" />}
-          />
-          <PastelStatCard
-            title="Med Certificates"
-            value={allCertificates.length + uploadedCertificates.length}
-            subtitle="Issued"
-            tone="peach"
-            icon={<FileBadge2 className="h-4 w-4" />}
-          />
-          <PastelStatCard
-            title="Follow-Ups"
-            value={followUpCount}
-            subtitle="Recommended"
-            tone="green"
-            icon={<CalendarCheck className="h-4 w-4" />}
-          />
-        </div>
 
         {/* Patient Health Baseline Summary Card */}
         <div className="rounded-2xl border border-[#E2ECEE] bg-white p-5 shadow-2xs">

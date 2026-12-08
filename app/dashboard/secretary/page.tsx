@@ -49,6 +49,7 @@ async function SecretaryDashboardContent() {
         chief_complaint,
         total_amount,
         payment_status,
+        consultation_link,
         medical_certificate_requested,
         patient:profiles!appointments_patient_id_fkey(full_name, email),
         doctor:doctor_profiles!appointments_doctor_id_fkey(

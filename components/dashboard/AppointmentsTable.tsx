@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import type { AppointmentRow } from "@/lib/types/dashboard";
-import { Eye, Loader2, X } from "lucide-react";
+import { Eye, Link2, Loader2, X } from "lucide-react";
 
 const STATUS_BADGE: Record<string, string> = {
   pending_confirmation: "bg-amber-50 text-amber-700 border-amber-200",
@@ -26,6 +26,7 @@ export default function AppointmentsTable({
   searchQuery = "",
   onStatusAction,
   onApprovePayment,
+  onSaveConsultationLink,
   updatingId,
 }: {
   title: string;
@@ -34,10 +35,19 @@ export default function AppointmentsTable({
   searchQuery?: string;
   onStatusAction?: (appointmentId: string, nextStatus: string) => void;
   onApprovePayment?: (appointmentId: string) => void;
+  onSaveConsultationLink?: (
+    appointmentId: string,
+    link: string | null
+  ) => Promise<void> | void;
   updatingId?: string | null;
 }) {
   const supabase = createClient();
   const [filter, setFilter] = useState<FilterTab>("all");
+  const [linkModal, setLinkModal] = useState<{
+    appt: AppointmentRow;
+    value: string;
+  } | null>(null);
+  const [savingLink, setSavingLink] = useState(false);
   const [receiptModal, setReceiptModal] = useState<{
     appt: AppointmentRow;
     url: string | null;
@@ -139,7 +149,7 @@ export default function AppointmentsTable({
                 <th className="py-2.5 pr-3">Concern</th>
                 <th className="py-2.5 pr-3">Fee &amp; Payment</th>
                 <th className="py-2.5 pr-3">Status</th>
-                {(onStatusAction || onApprovePayment) && (
+                {(onStatusAction || onApprovePayment || onSaveConsultationLink) && (
                   <th className="py-2.5 text-right">Action</th>
                 )}
               </tr>
@@ -198,7 +208,7 @@ export default function AppointmentsTable({
                         {appt.status.replace(/_/g, " ")}
                       </span>
                     </td>
-                    {(onStatusAction || onApprovePayment) && (
+                    {(onStatusAction || onApprovePayment || onSaveConsultationLink) && (
                       <td className="py-3 text-right">
                         <div className="inline-flex items-center justify-end gap-1.5">
                           {perspective === "admin" && appt.payment_proof_url && (
@@ -225,6 +235,31 @@ export default function AppointmentsTable({
                                 className="rounded-lg bg-[#138A72] px-2.5 py-1 text-[11px] font-semibold text-white transition hover:bg-[#0F715D] disabled:opacity-50"
                               >
                                 Mark Paid &amp; Confirm
+                              </button>
+                            )}
+
+                          {perspective === "staff" &&
+                            onSaveConsultationLink && (
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setLinkModal({
+                                    appt,
+                                    value: appt.consultation_link ?? "",
+                                  })
+                                }
+                                className={`inline-flex items-center gap-1 rounded-lg border px-2 py-1 text-[11px] font-semibold transition ${
+                                  appt.consultation_link
+                                    ? "border-[#138A72]/40 bg-[#E6F7EE] text-[#138A72] hover:bg-[#D1F2E1]"
+                                    : "border-[#CBDCE3] bg-white text-[#0D3B55] hover:bg-[#F3F8FA]"
+                                }`}
+                              >
+                                <Link2 className="h-3 w-3" />
+                                <span>
+                                  {appt.consultation_method === "video"
+                                    ? "Meeting Link"
+                                    : "Chat Link"}
+                                </span>
                               </button>
                             )}
 
@@ -282,6 +317,85 @@ export default function AppointmentsTable({
               })}
             </tbody>
           </table>
+        </div>
+      )}
+
+      {/* Staff Meeting / Chat Link Modal */}
+      {linkModal && onSaveConsultationLink && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+          <div className="w-full max-w-md rounded-2xl bg-white p-5 shadow-xl">
+            <div className="flex items-center justify-between border-b border-[#EDF3F5] pb-3">
+              <div>
+                <h4 className="text-sm font-bold text-[#0D3B55]">
+                  {linkModal.appt.consultation_method === "video"
+                    ? "Meeting Link"
+                    : "Chat Link"}{" "}
+                  · {linkModal.appt.appointment_number}
+                </h4>
+                <p className="text-[11px] text-[#6B8794]">
+                  {linkModal.appt.patient?.full_name || "Patient"}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setLinkModal(null)}
+                className="rounded-lg p-1 text-[#6B8794] hover:bg-[#F2F6F8]"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <form
+              onSubmit={async (e) => {
+                e.preventDefault();
+                setSavingLink(true);
+                await onSaveConsultationLink(
+                  linkModal.appt.id,
+                  linkModal.value.trim() || null
+                );
+                setSavingLink(false);
+                setLinkModal(null);
+              }}
+              className="mt-4 space-y-3"
+            >
+              <div>
+                <label className="mb-1 block text-xs font-semibold text-[#0D3B55]">
+                  Consultation URL
+                </label>
+                <input
+                  type="url"
+                  value={linkModal.value}
+                  onChange={(e) =>
+                    setLinkModal((prev) =>
+                      prev ? { ...prev, value: e.target.value } : null
+                    )
+                  }
+                  placeholder="https://meet.google.com/... or chat room URL"
+                  className="w-full rounded-xl border border-[#DCE7EC] px-3 py-2 text-xs text-[#0D3B55] outline-none focus:border-[#138A72]"
+                />
+                <p className="mt-1 text-[11px] text-[#6B8794]">
+                  Patients will see a clickable Go to Appointment link once confirmed or assigned.
+                </p>
+              </div>
+              <div className="flex justify-end gap-2 pt-1">
+                <button
+                  type="button"
+                  onClick={() => setLinkModal(null)}
+                  className="rounded-xl border border-[#DCE7EC] px-3.5 py-2 text-xs font-semibold text-[#4C6B7A]"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={savingLink}
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-[#138A72] px-4 py-2 text-xs font-semibold text-white hover:bg-[#0F715D] disabled:opacity-60"
+                >
+                  {savingLink && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+                  Save Link
+                </button>
+              </div>
+            </form>
+          </div>
         </div>
       )}
 

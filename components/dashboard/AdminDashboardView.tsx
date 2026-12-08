@@ -53,11 +53,13 @@ export default function AdminDashboardView({
 
   const [appointments, setAppointments] = useState(initialAppointments);
   const [updatingId, setUpdatingId] = useState<string | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
 
   const handleApprovePayment = async (appointmentId: string) => {
     setUpdatingId(appointmentId);
+    setActionError(null);
     const nowIso = new Date().toISOString();
-    const { error } = await supabase
+    const { data, error } = await supabase
       .from("appointments")
       .update({
         payment_status: "paid",
@@ -65,9 +67,15 @@ export default function AdminDashboardView({
         status: "confirmed",
         confirmed_at: nowIso,
       })
-      .eq("id", appointmentId);
+      .eq("id", appointmentId)
+      .select("id")
+      .maybeSingle();
 
-    if (!error) {
+    if (error) {
+      setActionError(error.message);
+    } else if (!data) {
+      setActionError("Unable to update appointment. Please check your permissions.");
+    } else {
       setAppointments((prev) =>
         prev.map((a) =>
           a.id === appointmentId
@@ -293,6 +301,12 @@ export default function AdminDashboardView({
                     </div>
                   ))}
                 </div>
+              </div>
+            )}
+
+            {actionError && (
+              <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-2.5 text-xs font-medium text-red-700">
+                {actionError}
               </div>
             )}
 

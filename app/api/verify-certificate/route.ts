@@ -1,13 +1,22 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
 
+interface LegacyCertificateRow {
+  certificate_number: string;
+  patient_last_name: string;
+  issue_date: string | null;
+  issuing_physician: string | null;
+  status: string | null;
+  created_at: string;
+}
+
 export async function POST(request: Request) {
   try {
     const body = await request.json();
-    const certificateNumber = String(body?.certificateNumber ?? "")
-      .trim()
-      .toUpperCase();
-    const lastName = String(body?.lastName ?? "").trim().toLowerCase();
+    const rawCertNumber = String(body?.certificateNumber ?? "").trim();
+    const certificateNumber = rawCertNumber.toUpperCase();
+    const rawLastName = String(body?.lastName ?? "").trim();
+    const lastName = rawLastName.toLowerCase();
 
     if (!certificateNumber || !lastName) {
       return NextResponse.json(
@@ -33,10 +42,89 @@ export async function POST(request: Request) {
       );
     }
 
+    // 1. Check old/legacy Supabase project (`certificates` table) if configured
+    const legacyUrl =
+      process.env.LEGACY_CERTIFICATES_SUPABASE_URL ||
+      "https://zrsspotanceosfuqvowt.supabase.co";
+    const legacyKey = process.env.LEGACY_CERTIFICATES_SUPABASE_KEY;
+
+    if (legacyUrl && legacyKey) {
+      const legacyClient = createClient(legacyUrl, legacyKey, {
+        auth: { autoRefreshToken: false, persistSession: false },
+      });
+      const { data: legacyCert } = await legacyClient
+        .from("certificates")
+        .select(
+          "certificate_number, patient_last_name, issue_date, issuing_physician, status, created_at"
+        )
+        .ilike("certificate_number", rawCertNumber)
+        .order("created_at", { ascending: false })
+        .limit(1)
+        .maybeSingle<LegacyCertificateRow>();
+
+      if (legacyCert) {
+        const storedLastName = (legacyCert.patient_last_name ?? "")
+          .trim()
+          .toLowerCase();
+        const isValidStatus =
+          (legacyCert.status ?? "valid").trim().toLowerCase() === "valid";
+
+        if (!isValidStatus || !storedLastName || storedLastName !== lastName) {
+          return NextResponse.json({
+            valid: false,
+            message: `No verified medical certificate matching "${certificateNumber}" and last name "${rawLastName}".`,
+          });
+        }
+
+        return NextResponse.json({
+          valid: true,
+          certificateNumber: legacyCert.certificate_number,
+          issuedAt: legacyCert.issue_date ?? legacyCert.created_at,
+          doctorName: legacyCert.issuing_physician || "PADA Health Physician",
+          specialty: "General Practitioner",
+        });
+      }
+    }
+
     const supabase = createClient(url, serviceKey, {
       auth: { autoRefreshToken: false, persistSession: false },
     });
 
+    // 2. Check `certificates` table in the current Supabase project (if imported)
+    const { data: localLegacyCert } = await supabase
+      .from("certificates")
+      .select(
+        "certificate_number, patient_last_name, issue_date, issuing_physician, status, created_at"
+      )
+      .ilike("certificate_number", rawCertNumber)
+      .order("created_at", { ascending: false })
+      .limit(1)
+      .maybeSingle<LegacyCertificateRow>();
+
+    if (localLegacyCert) {
+      const storedLastName = (localLegacyCert.patient_last_name ?? "")
+        .trim()
+        .toLowerCase();
+      const isValidStatus =
+        (localLegacyCert.status ?? "valid").trim().toLowerCase() === "valid";
+
+      if (!isValidStatus || !storedLastName || storedLastName !== lastName) {
+        return NextResponse.json({
+          valid: false,
+          message: `No verified medical certificate matching "${certificateNumber}" and last name "${rawLastName}".`,
+        });
+      }
+
+      return NextResponse.json({
+        valid: true,
+        certificateNumber: localLegacyCert.certificate_number,
+        issuedAt: localLegacyCert.issue_date ?? localLegacyCert.created_at,
+        doctorName: localLegacyCert.issuing_physician || "PADA Health Physician",
+        specialty: "General Practitioner",
+      });
+    }
+
+    // 3. Fallback to `medical_certificates` issued in the current platform
     const { data, error } = await supabase
       .from("medical_certificates")
       .select(
@@ -70,7 +158,7 @@ export async function POST(request: Request) {
     if (!patientFullName || !patientFullName.includes(lastName)) {
       return NextResponse.json({
         valid: false,
-        message: `No verified medical certificate matching "${certificateNumber}" and last name "${body?.lastName}".`,
+        message: `No verified medical certificate matching "${certificateNumber}" and last name "${rawLastName}".`,
       });
     }
 

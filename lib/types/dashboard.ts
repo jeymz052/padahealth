@@ -51,11 +51,13 @@ export interface AppointmentRow {
   requested_reschedule_at?: string | null;
   reschedule_reason?: string | null;
   reschedule_status?: "pending" | "approved" | "rejected" | null;
+  consultation_link?: string | null;
   medical_certificate_requested: boolean;
   patient?: { full_name: string | null; email: string | null } | null;
   doctor?: {
     user_id: string;
     specialty: string;
+    fb_link?: string | null;
     profile?: { full_name: string | null } | null;
   } | null;
 }

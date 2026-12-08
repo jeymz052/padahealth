@@ -46,6 +46,7 @@ async function SecretaryBookingsContent() {
         reschedule_reason,
         reschedule_status,
         medical_certificate_requested,
+        consultation_link,
         secretary_notes,
         created_at,
         patient:profiles!appointments_patient_id_fkey(full_name, email, mobile_number),

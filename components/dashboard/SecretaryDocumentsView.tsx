@@ -6,12 +6,14 @@ import { createClient } from "@/lib/supabase/client";
 import DashboardShell from "@/components/dashboard/DashboardShell";
 import type { DashboardProfile } from "@/lib/types/dashboard";
 import {
+  CalendarDays,
   CheckCircle2,
   Download,
   ExternalLink,
   FileText,
   Loader2,
   Upload,
+  X,
 } from "lucide-react";
 
 export interface StaffDocumentAttachment {
@@ -51,6 +53,7 @@ export default function SecretaryDocumentsView({
 
   const [attachments, setAttachments] = useState(initialAttachments);
   const [searchQuery, setSearchQuery] = useState("");
+  const [selectedDate, setSelectedDate] = useState("");
   const [selectedApptId, setSelectedApptId] = useState(
     appointments[0]?.id ?? ""
   );
@@ -60,9 +63,13 @@ export default function SecretaryDocumentsView({
 
   const filtered = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
-    if (!q) return attachments;
-    return attachments.filter((a) =>
-      [
+    return attachments.filter((a) => {
+      if (selectedDate) {
+        const docDay = new Date(a.created_at).toLocaleDateString("en-CA");
+        if (docDay !== selectedDate) return false;
+      }
+      if (!q) return true;
+      return [
         a.file_name,
         a.description,
         a.appointment?.appointment_number,
@@ -71,9 +78,9 @@ export default function SecretaryDocumentsView({
         .filter(Boolean)
         .join(" ")
         .toLowerCase()
-        .includes(q)
-    );
-  }, [attachments, searchQuery]);
+        .includes(q);
+    });
+  }, [attachments, searchQuery, selectedDate]);
 
   const handleUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -165,14 +172,39 @@ export default function SecretaryDocumentsView({
       onSearchChange={setSearchQuery}
     >
       <div className="space-y-6">
-        <div>
-          <h2 className="text-xl font-bold tracking-tight text-[#0D3B55]">
-            Consultation Documents
-          </h2>
-          <p className="mt-0.5 text-xs text-[#6B8794]">
-            Upload, process, and review prescriptions, medical certificates,
-            and lab results across appointments.
-          </p>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 className="text-xl font-bold tracking-tight text-[#0D3B55]">
+              Consultation Documents
+            </h2>
+            <p className="mt-0.5 text-xs text-[#6B8794]">
+              Upload, process, and review prescriptions, medical certificates,
+              and lab results across appointments.
+            </p>
+          </div>
+          <div className="flex items-center gap-2 rounded-xl border border-[#DCE7EC] bg-white px-3 py-1.5 text-xs">
+            <CalendarDays className="h-4 w-4 text-[#138A72]" />
+            <label htmlFor="doc-date-filter" className="font-semibold text-[#4C6B7A]">
+              Day:
+            </label>
+            <input
+              id="doc-date-filter"
+              type="date"
+              value={selectedDate}
+              onChange={(e) => setSelectedDate(e.target.value)}
+              className="bg-transparent font-semibold text-[#0D3B55] outline-none"
+            />
+            {selectedDate && (
+              <button
+                type="button"
+                onClick={() => setSelectedDate("")}
+                title="Clear date filter"
+                className="rounded p-0.5 text-[#6B8794] hover:bg-[#F2F6F8] hover:text-[#0D3B55]"
+              >
+                <X className="h-3.5 w-3.5" />
+              </button>
+            )}
+          </div>
         </div>
 
         {message && (

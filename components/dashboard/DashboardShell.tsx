@@ -68,7 +68,6 @@ const ROLE_NAV_ITEMS: Record<UserRole, NavItem[]> = {
     { label: "Inquiries", href: "/dashboard/secretary/inquiries", icon: MessageSquare },
     { label: "Doctor Schedules", href: "/dashboard/secretary/schedules", icon: Stethoscope },
     { label: "Documents", href: "/dashboard/secretary/documents", icon: FileText },
-    { label: "Daily Stats", href: "/dashboard/secretary/stats", icon: BarChart3 },
     { label: "Profile Settings", href: "/dashboard/secretary/profile", icon: Settings },
   ],
   super_admin: [

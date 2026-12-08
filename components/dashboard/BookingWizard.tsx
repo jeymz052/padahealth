@@ -549,7 +549,7 @@ export default function BookingWizard({
             <span className="font-semibold text-amber-700">
               PENDING PAYMENT APPROVAL
             </span>
-            . Once our Super Admin verifies your payment as received, your
+            . Once our staff verifies your payment as received, your
             appointment will be marked{" "}
             <span className="font-semibold text-[#138A72]">CONFIRMED</span>.
           </p>

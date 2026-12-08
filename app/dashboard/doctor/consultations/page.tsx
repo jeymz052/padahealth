@@ -38,6 +38,7 @@ async function DoctorConsultationsContent() {
       relevant_medical_history,
       is_follow_up,
       medical_certificate_requested,
+      consultation_link,
       started_at,
       completed_at,
       patient:profiles!appointments_patient_id_fkey(
@@ -127,11 +128,18 @@ async function DoctorConsultationsContent() {
     previousRecords = (historyRows as PatientHistorySummary[]) ?? [];
   }
 
+  const { data: doctorProfileRow } = await supabase
+    .from("doctor_profiles")
+    .select("fb_link")
+    .eq("user_id", profile.id)
+    .maybeSingle();
+
   return (
     <DoctorConsultationsView
       profile={profile}
       appointments={(appointments as unknown as DoctorAppointmentDetail[]) ?? []}
       previousRecords={previousRecords}
+      doctorFbLink={doctorProfileRow?.fb_link ?? null}
       unreadNotifications={unreadNotifications}
     />
   );

@@ -7,7 +7,6 @@ import { createClient } from "@/lib/supabase/client";
 import DashboardShell, {
   type DateRangeFilter,
 } from "@/components/dashboard/DashboardShell";
-import PastelStatCard from "@/components/dashboard/PastelStatCard";
 import {
   generate15MinSlots,
   generateDateOptions,
@@ -16,7 +15,6 @@ import {
 import type { DashboardProfile } from "@/lib/types/dashboard";
 import {
   AlertCircle,
-  CalendarClock,
   CalendarDays,
   CalendarPlus,
   CheckCircle2,
@@ -115,11 +113,13 @@ export interface PatientAppointmentDetail {
   completed_at: string | null;
   cancelled_at: string | null;
   cancellation_reason: string | null;
+  consultation_link?: string | null;
   secretary_notes: string | null;
   created_at: string;
   doctor: {
     user_id: string;
     specialty: string;
+    fb_link?: string | null;
     profile: { full_name: string | null } | null;
   } | null;
   attachments: AttachmentItem[];
@@ -282,25 +282,6 @@ export default function PatientAppointmentsPageView({
     router.refresh();
   };
 
-  const upcomingCount = useMemo(
-    () =>
-      appointments.filter((a) => UPCOMING_STATUSES.includes(a.status)).length,
-    [appointments]
-  );
-
-  const pendingCount = useMemo(
-    () =>
-      appointments.filter((a) =>
-        ["pending_confirmation", "pending_payment"].includes(a.status)
-      ).length,
-    [appointments]
-  );
-
-  const completedCount = useMemo(
-    () => appointments.filter((a) => a.status === "completed").length,
-    [appointments]
-  );
-
   const hasConfirmedOrOngoing = useMemo(
     () =>
       appointments.some((a) =>
@@ -435,38 +416,6 @@ export default function PatientAppointmentsPageView({
             <CalendarPlus className="h-4 w-4" />
             <span>Book a Consultation</span>
           </Link>
-        </div>
-
-        {/* 4 Summary Cards */}
-        <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
-          <PastelStatCard
-            title="Upcoming Visits"
-            value={upcomingCount}
-            subtitle="Active bookings"
-            tone="blue"
-            icon={<CalendarClock className="h-4 w-4" />}
-          />
-          <PastelStatCard
-            title="Pending Review"
-            value={pendingCount}
-            subtitle="Payment / Confirmation"
-            tone="peach"
-            icon={<Clock className="h-4 w-4" />}
-          />
-          <PastelStatCard
-            title="Completed"
-            value={completedCount}
-            subtitle="With clinical records"
-            tone="green"
-            icon={<CheckCircle2 className="h-4 w-4" />}
-          />
-          <PastelStatCard
-            title="Total History"
-            value={appointments.length}
-            subtitle="All consultations"
-            tone="pink"
-            icon={<CalendarDays className="h-4 w-4" />}
-          />
         </div>
 
         {/* Step 5: Consultation Instructions Banner (when confirmed/ongoing) */}
@@ -715,6 +664,36 @@ export default function PatientAppointmentsPageView({
 
                     {/* Actions */}
                     <div className="flex flex-wrap items-center gap-2">
+                      {["confirmed", "assigned_to_doctor", "ongoing"].includes(
+                        appt.status
+                      ) &&
+                        (() => {
+                          const targetUrl =
+                            appt.consultation_method === "chat"
+                              ? appt.consultation_link || appt.doctor?.fb_link
+                              : appt.consultation_link;
+                          if (!targetUrl) return null;
+                          return (
+                            <a
+                              href={targetUrl}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="inline-flex items-center gap-1.5 rounded-xl bg-[#138A72] px-3 py-2 text-xs font-bold text-white shadow-xs transition hover:bg-[#0F735F]"
+                            >
+                              {appt.consultation_method === "video" ? (
+                                <Video className="h-3.5 w-3.5" />
+                              ) : (
+                                <MessageSquare className="h-3.5 w-3.5" />
+                              )}
+                              <span>
+                                {appt.consultation_method === "chat"
+                                  ? "Open Facebook Chat"
+                                  : "Join Video Consultation"}
+                              </span>
+                            </a>
+                          );
+                        })()}
+
                       <button
                         type="button"
                         onClick={() => setSelectedAppt(appt)}

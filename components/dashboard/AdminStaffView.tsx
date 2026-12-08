@@ -121,20 +121,37 @@ export default function AdminStaffView({
   }, [staff, roleFilter, searchQuery]);
 
   const handleToggleActive = async (member: StaffMemberRow) => {
+    setFeedback(null);
     const nextActive = !member.is_active;
-    const { error } = await supabase
+    const { data, error } = await supabase
       .from("profiles")
       .update({ is_active: nextActive })
-      .eq("id", member.id);
+      .eq("id", member.id)
+      .select("id")
+      .maybeSingle();
 
-    if (!error) {
-      setStaff((prev) =>
-        prev.map((s) =>
-          s.id === member.id ? { ...s, is_active: nextActive } : s
-        )
-      );
-      router.refresh();
+    if (error) {
+      setFeedback({ type: "error", text: error.message });
+      return;
     }
+    if (!data) {
+      setFeedback({
+        type: "error",
+        text: "Unable to update member status. Please check your permissions.",
+      });
+      return;
+    }
+
+    setStaff((prev) =>
+      prev.map((s) =>
+        s.id === member.id ? { ...s, is_active: nextActive } : s
+      )
+    );
+    setFeedback({
+      type: "success",
+      text: `${member.full_name} has been ${nextActive ? "activated" : "deactivated"}.`,
+    });
+    router.refresh();
   };
 
   const handleCreateStaff = async (e: React.FormEvent) => {

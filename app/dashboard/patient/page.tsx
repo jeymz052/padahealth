@@ -40,10 +40,12 @@ async function PatientDashboardContent() {
         chief_complaint,
         total_amount,
         payment_status,
+        consultation_link,
         medical_certificate_requested,
         doctor:doctor_profiles!appointments_doctor_id_fkey(
           user_id,
           specialty,
+          fb_link,
           profile:profiles!doctor_profiles_user_id_fkey(full_name)
         )
       `

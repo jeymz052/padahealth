@@ -50,6 +50,7 @@ export interface SecretaryBookingRow {
   reschedule_reason: string | null;
   reschedule_status: "pending" | "approved" | "rejected" | null;
   medical_certificate_requested: boolean;
+  consultation_link?: string | null;
   secretary_notes: string | null;
   created_at: string;
   patient: {
@@ -122,6 +123,7 @@ export default function SecretaryBookingsView({
   const [assignDoctorId, setAssignDoctorId] = useState("");
   const [nextStatus, setNextStatus] = useState("");
   const [notes, setNotes] = useState("");
+  const [consultationLink, setConsultationLink] = useState("");
   const [saving, setSaving] = useState(false);
   const [feedback, setFeedback] = useState<{
     type: "success" | "error";
@@ -133,6 +135,7 @@ export default function SecretaryBookingsView({
     setAssignDoctorId(b.doctor_id ?? "");
     setNextStatus(b.status);
     setNotes(b.secretary_notes ?? "");
+    setConsultationLink(b.consultation_link ?? "");
     setFeedback(null);
   };
 
@@ -207,6 +210,7 @@ export default function SecretaryBookingsView({
     const payload: Record<string, unknown> = {
       doctor_id: assignDoctorId || null,
       status: nextStatus,
+      consultation_link: consultationLink.trim() || null,
       secretary_notes: notes.trim() || null,
     };
     if (
@@ -216,18 +220,28 @@ export default function SecretaryBookingsView({
       payload.confirmed_at = new Date().toISOString();
     }
 
-    const { error } = await supabase
+    const { data: updated, error } = await supabase
       .from("appointments")
       .update(payload)
-      .eq("id", selected.id);
+      .eq("id", selected.id)
+      .select("id")
+      .maybeSingle();
 
     setSaving(false);
     if (error) {
       setFeedback({ type: "error", text: error.message });
       return;
     }
+    if (!updated) {
+      setFeedback({
+        type: "error",
+        text: "Unable to update booking. Please check your permissions.",
+      });
+      return;
+    }
 
     const matchedDoc = doctors.find((d) => d.user_id === assignDoctorId);
+    const trimmedLink = consultationLink.trim() || null;
     setBookings((prev) =>
       prev.map((b) =>
         b.id === selected.id
@@ -235,6 +249,7 @@ export default function SecretaryBookingsView({
               ...b,
               doctor_id: assignDoctorId || null,
               status: nextStatus,
+              consultation_link: trimmedLink,
               secretary_notes: notes.trim() || null,
               doctor: matchedDoc
                 ? {
@@ -261,18 +276,28 @@ export default function SecretaryBookingsView({
           : "confirmed"
         : b.status;
 
-    const { error } = await supabase
+    const { data: verifiedRow, error } = await supabase
       .from("appointments")
       .update({
         payment_status: "paid",
+        paid_at: new Date().toISOString(),
         status: nextApptStatus,
         confirmed_at: new Date().toISOString(),
       })
-      .eq("id", b.id);
+      .eq("id", b.id)
+      .select("id")
+      .maybeSingle();
 
     setSaving(false);
     if (error) {
       setFeedback({ type: "error", text: error.message });
+      return;
+    }
+    if (!verifiedRow) {
+      setFeedback({
+        type: "error",
+        text: "Unable to verify payment. Please check your permissions.",
+      });
       return;
     }
 
@@ -662,6 +687,22 @@ export default function SecretaryBookingsView({
                     </option>
                   ))}
                 </select>
+              </div>
+
+              <div>
+                <label className="mb-1 block font-semibold text-[#0D3B55]">
+                  Consultation Link (Patient Join URL)
+                </label>
+                <input
+                  type="url"
+                  value={consultationLink}
+                  onChange={(e) => setConsultationLink(e.target.value)}
+                  placeholder="https://meet.google.com/... or https://zoom.us/j/..."
+                  className="w-full rounded-xl border border-[#DCE7EC] px-3 py-2 text-[#0D3B55]"
+                />
+                <p className="mt-1 text-[11px] text-[#587482]">
+                  Patients will see a clickable link to join their confirmed or assigned appointment.
+                </p>
               </div>
 
               <div>

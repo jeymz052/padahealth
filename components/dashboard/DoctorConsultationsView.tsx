@@ -125,6 +125,7 @@ export interface DoctorAppointmentDetail {
   relevant_medical_history: string | null;
   is_follow_up: boolean;
   medical_certificate_requested: boolean;
+  consultation_link?: string | null;
   started_at: string | null;
   completed_at: string | null;
   patient: PatientNested | null;
@@ -214,17 +215,22 @@ export default function DoctorConsultationsView({
   profile,
   appointments: initialAppointments,
   previousRecords,
+  doctorFbLink: initialDoctorFbLink = null,
   unreadNotifications,
 }: {
   profile: DashboardProfile;
   appointments: DoctorAppointmentDetail[];
   previousRecords: PatientHistorySummary[];
+  doctorFbLink?: string | null;
   unreadNotifications: number;
 }) {
   const router = useRouter();
   const supabase = createClient();
 
   const [appointments, setAppointments] = useState(initialAppointments);
+  const [doctorFbLink, setDoctorFbLink] = useState(initialDoctorFbLink ?? "");
+  const [consultationLinkInput, setConsultationLinkInput] = useState("");
+  const [savingLink, setSavingLink] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [dateRange, setDateRange] = useState<DateRangeFilter>({
     from: "",
@@ -270,7 +276,68 @@ export default function DoctorConsultationsView({
     setClinicalNotes(rec?.clinical_notes ?? "");
     setFollowUpDate(rec?.recommended_follow_up_date ?? "");
     setFollowUpNotes(rec?.follow_up_notes ?? "");
+    setConsultationLinkInput(appt.consultation_link ?? "");
     setFeedback(null);
+  };
+
+  const handleSaveConsultationLink = async () => {
+    if (!selectedAppt) return;
+    setSavingLink(true);
+    setFeedback(null);
+
+    if (selectedAppt.consultation_method === "chat") {
+      const trimmedFb = doctorFbLink.trim() || null;
+      const { error: fbErr } = await supabase
+        .from("doctor_profiles")
+        .update({ fb_link: trimmedFb })
+        .eq("user_id", profile.id);
+
+      if (fbErr) {
+        setSavingLink(false);
+        setFeedback({ type: "error", text: fbErr.message });
+        return;
+      }
+
+      const { error: apptErr } = await supabase
+        .from("appointments")
+        .update({ consultation_link: trimmedFb })
+        .eq("id", selectedAppt.id);
+
+      setSavingLink(false);
+      if (apptErr) {
+        setFeedback({ type: "error", text: apptErr.message });
+        return;
+      }
+
+      setAppointments((prev) =>
+        prev.map((a) =>
+          a.id === selectedAppt.id ? { ...a, consultation_link: trimmedFb } : a
+        )
+      );
+      setFeedback({ type: "success", text: "Doctor Facebook chat link saved." });
+      router.refresh();
+      return;
+    }
+
+    const trimmedVideo = consultationLinkInput.trim() || null;
+    const { error } = await supabase
+      .from("appointments")
+      .update({ consultation_link: trimmedVideo })
+      .eq("id", selectedAppt.id);
+
+    setSavingLink(false);
+    if (error) {
+      setFeedback({ type: "error", text: error.message });
+      return;
+    }
+
+    setAppointments((prev) =>
+      prev.map((a) =>
+        a.id === selectedAppt.id ? { ...a, consultation_link: trimmedVideo } : a
+      )
+    );
+    setFeedback({ type: "success", text: "Video consultation link saved." });
+    router.refresh();
   };
 
   // Counts
@@ -1058,6 +1125,61 @@ export default function DoctorConsultationsView({
 
                 {/* Right: Clinical Notes, Rx, Med Cert, Follow-up */}
                 <div className="space-y-4 lg:col-span-7">
+                  {/* Consultation Link (FB for Chat / Video Link for Video) */}
+                  <div className="rounded-2xl border border-[#E2ECEE] bg-white p-5">
+                    <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#EFF5F7] pb-3">
+                      <div>
+                        <h4 className="flex items-center gap-1.5 text-sm font-bold text-[#0D3B55]">
+                          {selectedAppt.consultation_method === "chat" ? (
+                            <MessageSquare className="h-4 w-4 text-[#1D9A8E]" />
+                          ) : (
+                            <Video className="h-4 w-4 text-[#1D9A8E]" />
+                          )}
+                          {selectedAppt.consultation_method === "chat"
+                            ? "Doctor Facebook Chat Link"
+                            : "Video Consultation Link"}
+                        </h4>
+                        <p className="text-[11px] text-[#6B8794]">
+                          {selectedAppt.consultation_method === "chat"
+                            ? "Patients with chat appointments will be redirected to your Facebook page/Messenger link."
+                            : "Paste your Google Meet, Zoom, or video room link so the patient can join."}
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={handleSaveConsultationLink}
+                        disabled={savingLink}
+                        className="inline-flex items-center gap-1.5 rounded-xl bg-[#1D9A8E] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#178177] disabled:opacity-60"
+                      >
+                        {savingLink ? (
+                          <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                        ) : (
+                          <Save className="h-3.5 w-3.5" />
+                        )}
+                        Save Link
+                      </button>
+                    </div>
+                    <div className="mt-3">
+                      {selectedAppt.consultation_method === "chat" ? (
+                        <input
+                          type="url"
+                          value={doctorFbLink}
+                          onChange={(e) => setDoctorFbLink(e.target.value)}
+                          placeholder="https://m.me/your-page or https://facebook.com/your-page"
+                          className="w-full rounded-xl border border-[#DCE7EC] px-3 py-2 text-xs text-[#0D3B55] outline-none focus:border-[#1D9A8E]"
+                        />
+                      ) : (
+                        <input
+                          type="url"
+                          value={consultationLinkInput}
+                          onChange={(e) => setConsultationLinkInput(e.target.value)}
+                          placeholder="https://meet.google.com/xxx-xxxx-xxx"
+                          className="w-full rounded-xl border border-[#DCE7EC] px-3 py-2 text-xs text-[#0D3B55] outline-none focus:border-[#1D9A8E]"
+                        />
+                      )}
+                    </div>
+                  </div>
+
                   {/* Clinical Notes & Diagnosis */}
                   <div className="rounded-2xl border border-[#E2ECEE] bg-white p-5">
                     <div className="flex items-center justify-between gap-2 border-b border-[#EFF5F7] pb-3">
@@ -1245,85 +1367,87 @@ export default function DoctorConsultationsView({
                     )}
                   </div>
 
-                  {/* Upload Medical Certificate Section */}
-                  <div className="rounded-2xl border border-[#E2ECEE] bg-white p-5">
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <div>
-                        <h4 className="flex items-center gap-1.5 text-sm font-bold text-[#0D3B55]">
-                          <FileBadge2 className="h-4 w-4 text-[#B45309]" />
-                          Medical Certificate Upload
-                        </h4>
-                        <p className="text-[11px] text-[#6B8794]">
-                          Upload your signed medical certificate (PDF or image)
-                          for the patient to download.
-                        </p>
+                  {/* Upload Medical Certificate Section (only when requested) */}
+                  {selectedAppt.medical_certificate_requested && (
+                    <div className="rounded-2xl border border-[#E2ECEE] bg-white p-5">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div>
+                          <h4 className="flex items-center gap-1.5 text-sm font-bold text-[#0D3B55]">
+                            <FileBadge2 className="h-4 w-4 text-[#B45309]" />
+                            Medical Certificate Upload
+                          </h4>
+                          <p className="text-[11px] text-[#6B8794]">
+                            Upload your signed medical certificate (PDF or image)
+                            for the patient to download.
+                          </p>
+                        </div>
+                        <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-[#B45309] px-3.5 py-2 text-xs font-semibold text-white hover:bg-[#92400E]">
+                          {uploadingTarget === "Medical Certificate" ? (
+                            <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                          ) : (
+                            <Upload className="h-3.5 w-3.5" />
+                          )}
+                          Upload Med Certificate
+                          <input
+                            type="file"
+                            accept=".pdf,image/*"
+                            onChange={(e) =>
+                              handleUploadDoctorFile(e, "Medical Certificate")
+                            }
+                            disabled={uploadingTarget !== null}
+                            className="hidden"
+                          />
+                        </label>
                       </div>
-                      <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-[#B45309] px-3.5 py-2 text-xs font-semibold text-white hover:bg-[#92400E]">
-                        {uploadingTarget === "Medical Certificate" ? (
-                          <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                        ) : (
-                          <Upload className="h-3.5 w-3.5" />
-                        )}
-                        Upload Med Certificate
-                        <input
-                          type="file"
-                          accept=".pdf,image/*"
-                          onChange={(e) =>
-                            handleUploadDoctorFile(e, "Medical Certificate")
-                          }
-                          disabled={uploadingTarget !== null}
-                          className="hidden"
-                        />
-                      </label>
-                    </div>
 
-                    {selectedAppt.attachments.filter(
-                      (a) => a.description === "Medical Certificate"
-                    ).length > 0 && (
-                      <div className="mt-3 space-y-2">
-                        {selectedAppt.attachments
-                          .filter((a) => a.description === "Medical Certificate")
-                          .map((att) => (
-                            <div
-                              key={att.id}
-                              className="flex items-center justify-between rounded-xl border border-[#F5DEC9] bg-[#FFFBF7] px-3.5 py-2.5"
-                            >
-                              <span className="truncate font-semibold text-[#0D3B55]">
-                                {att.file_name}
-                              </span>
-                              <div className="flex items-center gap-1.5">
-                                <button
-                                  type="button"
-                                  onClick={() => handleOpenFile(att.file_path)}
-                                  className="rounded-lg p-1.5 text-[#1D9A8E] hover:bg-white"
-                                  title="Open"
-                                >
-                                  <ExternalLink className="h-3.5 w-3.5" />
-                                </button>
-                                <button
-                                  type="button"
-                                  onClick={() =>
-                                    handleOpenFile(att.file_path, att.file_name)
-                                  }
-                                  className="rounded-lg p-1.5 text-[#0D3B55] hover:bg-white"
-                                  title="Download"
-                                >
-                                  <Download className="h-3.5 w-3.5" />
-                                </button>
-                                <button
-                                  type="button"
-                                  onClick={() => handleDeleteAttachment(att)}
-                                  className="rounded-lg p-1.5 text-red-500 hover:bg-red-50"
-                                  title="Remove"
-                                >
-                                  <Trash2 className="h-3.5 w-3.5" />
-                                </button>
+                      {selectedAppt.attachments.filter(
+                        (a) => a.description === "Medical Certificate"
+                      ).length > 0 && (
+                        <div className="mt-3 space-y-2">
+                          {selectedAppt.attachments
+                            .filter((a) => a.description === "Medical Certificate")
+                            .map((att) => (
+                              <div
+                                key={att.id}
+                                className="flex items-center justify-between rounded-xl border border-[#F5DEC9] bg-[#FFFBF7] px-3.5 py-2.5"
+                              >
+                                <span className="truncate font-semibold text-[#0D3B55]">
+                                  {att.file_name}
+                                </span>
+                                <div className="flex items-center gap-1.5">
+                                  <button
+                                    type="button"
+                                    onClick={() => handleOpenFile(att.file_path)}
+                                    className="rounded-lg p-1.5 text-[#1D9A8E] hover:bg-white"
+                                    title="Open"
+                                  >
+                                    <ExternalLink className="h-3.5 w-3.5" />
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      handleOpenFile(att.file_path, att.file_name)
+                                    }
+                                    className="rounded-lg p-1.5 text-[#0D3B55] hover:bg-white"
+                                    title="Download"
+                                  >
+                                    <Download className="h-3.5 w-3.5" />
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => handleDeleteAttachment(att)}
+                                    className="rounded-lg p-1.5 text-red-500 hover:bg-red-50"
+                                    title="Remove"
+                                  >
+                                    <Trash2 className="h-3.5 w-3.5" />
+                                  </button>
+                                </div>
                               </div>
-                            </div>
-                          ))}
-                      </div>
-                    )}
-                  </div>
+                            ))}
+                        </div>
+                      )}
+                    </div>
+                  )}
                 </div>
               </div>
             </div>

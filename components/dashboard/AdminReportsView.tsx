@@ -24,6 +24,8 @@ import {
   XCircle,
 } from "lucide-react";
 
+type ReportPeriod = "all" | "day" | "week" | "month";
+
 export default function AdminReportsView({
   profile,
   stats,
@@ -41,15 +43,26 @@ export default function AdminReportsView({
     from: "",
     to: "",
   });
+  const [period, setPeriod] = useState<ReportPeriod>("all");
 
   const filteredAppointments = useMemo(() => {
+    const now = new Date();
+    const todayStr = now.toISOString().slice(0, 10);
+    const weekStart = new Date(now);
+    weekStart.setDate(now.getDate() - 6);
+    const weekStartStr = weekStart.toISOString().slice(0, 10);
+    const monthPrefix = todayStr.slice(0, 7);
+
     return appointments.filter((a) => {
       const day = a.scheduled_at.slice(0, 10);
+      if (period === "day" && day !== todayStr) return false;
+      if (period === "week" && (day < weekStartStr || day > todayStr)) return false;
+      if (period === "month" && !day.startsWith(monthPrefix)) return false;
       if (dateRange.from && day < dateRange.from) return false;
       if (dateRange.to && day > dateRange.to) return false;
       return true;
     });
-  }, [appointments, dateRange]);
+  }, [appointments, dateRange, period]);
 
   const paidRevenue = useMemo(
     () =>
@@ -135,14 +148,39 @@ export default function AdminReportsView({
               metrics.
             </p>
           </div>
-          <button
-            type="button"
-            onClick={handleExportCsv}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-[#073B3A] px-4 py-2.5 text-xs font-semibold text-white hover:bg-[#0B5250]"
-          >
-            <Download className="h-4 w-4" />
-            Export CSV
-          </button>
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="inline-flex rounded-xl border border-[#DCE7EC] bg-white p-1">
+              {(
+                [
+                  { key: "all", label: "All" },
+                  { key: "day", label: "By Day" },
+                  { key: "week", label: "By Week" },
+                  { key: "month", label: "By Month" },
+                ] as { key: ReportPeriod; label: string }[]
+              ).map((p) => (
+                <button
+                  key={p.key}
+                  type="button"
+                  onClick={() => setPeriod(p.key)}
+                  className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
+                    period === p.key
+                      ? "bg-[#138A72] text-white"
+                      : "text-[#4C6B7A] hover:text-[#0D3B55]"
+                  }`}
+                >
+                  {p.label}
+                </button>
+              ))}
+            </div>
+            <button
+              type="button"
+              onClick={handleExportCsv}
+              className="inline-flex items-center gap-1.5 rounded-xl bg-[#073B3A] px-4 py-2.5 text-xs font-semibold text-white hover:bg-[#0B5250]"
+            >
+              <Download className="h-4 w-4" />
+              Export CSV
+            </button>
+          </div>
         </div>
 
         <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
