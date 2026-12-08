@@ -316,6 +316,12 @@ export default function DoctorConsultationsView({
         )
       );
       setFeedback({ type: "success", text: "Doctor Facebook chat link saved." });
+      if (trimmedFb) {
+        triggerAppointmentNotification({
+          event: "consultation_link_ready",
+          appointmentId: selectedAppt.id,
+        });
+      }
       router.refresh();
       return;
     }
@@ -338,6 +344,12 @@ export default function DoctorConsultationsView({
       )
     );
     setFeedback({ type: "success", text: "Video consultation link saved." });
+    if (trimmedVideo) {
+      triggerAppointmentNotification({
+        event: "consultation_link_ready",
+        appointmentId: selectedAppt.id,
+      });
+    }
     router.refresh();
   };
 

@@ -5,6 +5,8 @@ export type AppointmentNotificationEvent =
   | "reschedule_requested"
   | "reschedule_decision"
   | "appointment_cancelled"
+  | "consultation_link_ready"
+  | "appointment_reminder_5m"
   | "consultation_started"
   | "consultation_completed";
 

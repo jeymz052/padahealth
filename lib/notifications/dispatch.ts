@@ -37,8 +37,6 @@ interface AppointmentRecord {
   payment_status: string;
   total_amount: number | null;
   consultation_link: string | null;
-  patient: ProfileContact | ProfileContact[] | null;
-  doctor: ProfileContact | ProfileContact[] | null;
 }
 
 interface NotificationTarget {
@@ -56,13 +54,6 @@ interface NotificationTarget {
   secondaryCtaLabel?: string;
   secondaryCtaUrl?: string;
   smsMessage: string;
-}
-
-function unwrapProfile(
-  value: ProfileContact | ProfileContact[] | null
-): ProfileContact | null {
-  if (!value) return null;
-  return Array.isArray(value) ? (value[0] ?? null) : value;
 }
 
 function formatManilaDateTime(iso: string | null | undefined): string {
@@ -113,6 +104,7 @@ function buildTargets(
   const patientPortalUrl = `${siteUrl}/dashboard/patient/appointments`;
   const doctorPortalUrl = `${siteUrl}/dashboard/doctor/consultations`;
   const secretaryPortalUrl = `${siteUrl}/dashboard/secretary/bookings`;
+  const adminPortalUrl = `${siteUrl}/dashboard/admin/appointments`;
 
   const formattedSchedule = formatManilaDateTime(appt.scheduled_at);
   const doctorDisplay = doctor ? `Dr. ${doctor.full_name}` : "Next Available Doctor";
@@ -170,7 +162,8 @@ function buildTargets(
           intro: `${patient.full_name} submitted booking ${appt.appointment_number}. Please review payment proof and confirm.`,
           details: baseDetails,
           ctaLabel: "Review Booking",
-          ctaUrl: secretaryPortalUrl,
+          ctaUrl:
+            staff.role === "super_admin" ? adminPortalUrl : secretaryPortalUrl,
           smsMessage: `Pada Health Alert: New booking ${appt.appointment_number} by ${patient.full_name} (${formattedSchedule}). Please verify payment.`,
         });
       }
@@ -298,7 +291,8 @@ function buildTargets(
             ? { noteBox: { title: "Patient Reason", body: appt.reschedule_reason } }
             : {}),
           ctaLabel: "Approve or Reject",
-          ctaUrl: secretaryPortalUrl,
+          ctaUrl:
+            staff.role === "super_admin" ? adminPortalUrl : secretaryPortalUrl,
           smsMessage: `Pada Health Alert: ${patient.full_name} requested to reschedule ${appt.appointment_number} to ${requestedStr}.`,
         });
       }
@@ -380,6 +374,66 @@ function buildTargets(
       break;
     }
 
+    case "consultation_link_ready": {
+      const linkAvailable = Boolean(appt.consultation_link);
+      targets.push({
+        recipient: patient,
+        notificationType: "consultation_link_ready",
+        subject: `Consultation Link Ready (${appt.appointment_number}) — Pada Health`,
+        badgeText: "Link Ready",
+        badgeTone: "success",
+        heading: "Your consultation link is now available",
+        intro: `${doctorDisplay} has prepared your consultation link for ${appt.appointment_number} (${formattedSchedule} PHT). Please proceed to the link 5 minutes before your allotted time.`,
+        details: baseDetails,
+        noteBox: {
+          title: "Reminder",
+          body: "Please join 5 minutes before your scheduled time so your consultation starts smoothly.",
+        },
+        ctaLabel: linkAvailable
+          ? "Open Consultation Link"
+          : "Open Patient Portal",
+        ctaUrl: appt.consultation_link || patientPortalUrl,
+        ...(linkAvailable
+          ? {
+              secondaryCtaLabel: "View Appointment",
+              secondaryCtaUrl: patientPortalUrl,
+            }
+          : {}),
+        smsMessage: linkAvailable
+          ? `Pada Health: Your consultation link for ${appt.appointment_number} (${formattedSchedule}) is now available: ${appt.consultation_link} — Please proceed 5 mins before your allotted time.`
+          : `Pada Health: Your consultation link for ${appt.appointment_number} (${formattedSchedule}) is now available in your portal. Please proceed 5 mins before your allotted time.`,
+      });
+      break;
+    }
+
+    case "appointment_reminder_5m": {
+      const linkAvailable = Boolean(appt.consultation_link);
+      targets.push({
+        recipient: patient,
+        notificationType: "appointment_reminder",
+        subject: `Starting in 5 Minutes: Consultation (${appt.appointment_number}) — Pada Health`,
+        badgeText: "Starts in 5 Mins",
+        badgeTone: "warning",
+        heading: "Your consultation starts in 5 minutes",
+        intro: `Your ${formatMethodLabel(appt.consultation_method).toLowerCase()} with ${doctorDisplay} (${appt.appointment_number}) is scheduled at ${formattedSchedule} (PHT). Your consultation link is available — please proceed now.`,
+        details: baseDetails,
+        ctaLabel: linkAvailable
+          ? "Proceed to Consultation Link"
+          : "Open Patient Portal",
+        ctaUrl: appt.consultation_link || patientPortalUrl,
+        ...(linkAvailable
+          ? {
+              secondaryCtaLabel: "View Appointment",
+              secondaryCtaUrl: patientPortalUrl,
+            }
+          : {}),
+        smsMessage: linkAvailable
+          ? `Pada Health Reminder: Your consultation ${appt.appointment_number} with ${doctorDisplay} starts in 5 mins (${formattedSchedule}). Please proceed to your link now: ${appt.consultation_link}`
+          : `Pada Health Reminder: Your consultation ${appt.appointment_number} with ${doctorDisplay} starts in 5 mins (${formattedSchedule}). Please open your Pada Health portal now.`,
+      });
+      break;
+    }
+
     case "consultation_started": {
       targets.push({
         recipient: patient,
@@ -453,15 +507,14 @@ export async function dispatchAppointmentNotification(
       status,
       payment_status,
       total_amount,
-      consultation_link,
-      patient:profiles!appointments_patient_id_fkey(id, role, full_name, email, mobile_number, is_active),
-      doctor:profiles!appointments_doctor_id_fkey(id, role, full_name, email, mobile_number, is_active)
+      consultation_link
     `
     )
     .eq("id", payload.appointmentId)
     .maybeSingle();
 
   if (apptErr || !apptData) {
+    console.error("[notifications] Failed to load appointment:", apptErr?.message);
     return {
       results: [],
       error: apptErr?.message ?? "Appointment not found.",
@@ -469,8 +522,27 @@ export async function dispatchAppointmentNotification(
   }
 
   const appt = apptData as unknown as AppointmentRecord;
-  const patient = unwrapProfile(appt.patient);
-  const doctor = unwrapProfile(appt.doctor);
+  const profileIds = [appt.patient_id, appt.doctor_id].filter(
+    (id): id is string => Boolean(id)
+  );
+  const { data: participantRows, error: participantErr } = await admin
+    .from("profiles")
+    .select("id, role, full_name, email, mobile_number, is_active")
+    .in("id", profileIds);
+
+  if (participantErr) {
+    console.error(
+      "[notifications] Failed to load participant profiles:",
+      participantErr.message
+    );
+    return { results: [], error: participantErr.message };
+  }
+
+  const participants = (participantRows ?? []) as ProfileContact[];
+  const patient = participants.find((p) => p.id === appt.patient_id) ?? null;
+  const doctor = appt.doctor_id
+    ? participants.find((p) => p.id === appt.doctor_id) ?? null
+    : null;
 
   if (!patient) {
     return { results: [], error: "Patient profile not found." };
@@ -526,20 +598,24 @@ export async function dispatchAppointmentNotification(
         secondaryCtaUrl: target.secondaryCtaUrl,
       });
 
+      const isPatient = target.recipient.id === patient.id;
+
       const [emailRes, smsRes] = await Promise.all([
         sendResendEmail({
           to: target.recipient.email,
           subject: target.subject,
           html,
         }),
-        target.recipient.mobile_number
+        isPatient && target.recipient.mobile_number
           ? sendSemaphoreSms({
               to: target.recipient.mobile_number,
               message: target.smsMessage,
             })
           : Promise.resolve<SendSemaphoreSmsResult>({
               status: "skipped",
-              error: "No mobile number",
+              error: isPatient
+                ? "No mobile number"
+                : "SMS is sent to patients only",
             }),
       ]);
 
