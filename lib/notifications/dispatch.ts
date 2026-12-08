@@ -16,6 +16,7 @@ import type {
 interface ProfileContact {
   id: string;
   role: string;
+  has_admin_access?: boolean;
   full_name: string;
   email: string;
   mobile_number: string | null;
@@ -152,6 +153,7 @@ function buildTargets(
       }
 
       for (const staff of staffList) {
+        if (doctor && staff.id === doctor.id) continue;
         targets.push({
           recipient: staff,
           notificationType: "secretary_alert",
@@ -163,7 +165,9 @@ function buildTargets(
           details: baseDetails,
           ctaLabel: "Review Booking",
           ctaUrl:
-            staff.role === "super_admin" ? adminPortalUrl : secretaryPortalUrl,
+            staff.role === "super_admin" || staff.has_admin_access
+              ? adminPortalUrl
+              : secretaryPortalUrl,
           smsMessage: `Pada Health Alert: New booking ${appt.appointment_number} by ${patient.full_name} (${formattedSchedule}). Please verify payment.`,
         });
       }
@@ -292,7 +296,9 @@ function buildTargets(
             : {}),
           ctaLabel: "Approve or Reject",
           ctaUrl:
-            staff.role === "super_admin" ? adminPortalUrl : secretaryPortalUrl,
+            staff.role === "super_admin" || staff.has_admin_access
+              ? adminPortalUrl
+              : secretaryPortalUrl,
           smsMessage: `Pada Health Alert: ${patient.full_name} requested to reschedule ${appt.appointment_number} to ${requestedStr}.`,
         });
       }
@@ -527,7 +533,9 @@ export async function dispatchAppointmentNotification(
   );
   const { data: participantRows, error: participantErr } = await admin
     .from("profiles")
-    .select("id, role, full_name, email, mobile_number, is_active")
+    .select(
+      "id, role, has_admin_access, full_name, email, mobile_number, is_active"
+    )
     .in("id", profileIds);
 
   if (participantErr) {
@@ -555,8 +563,10 @@ export async function dispatchAppointmentNotification(
   ) {
     const { data: staffRows } = await admin
       .from("profiles")
-      .select("id, role, full_name, email, mobile_number, is_active")
-      .in("role", ["secretary", "super_admin"])
+      .select(
+        "id, role, has_admin_access, full_name, email, mobile_number, is_active"
+      )
+      .or("role.in.(secretary,super_admin),has_admin_access.eq.true")
       .eq("is_active", true);
     staffList = (staffRows ?? []) as ProfileContact[];
   }
