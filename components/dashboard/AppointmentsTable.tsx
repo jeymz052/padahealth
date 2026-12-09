@@ -43,6 +43,9 @@ export default function AppointmentsTable({
 }) {
   const supabase = createClient();
   const [filter, setFilter] = useState<FilterTab>("all");
+  const [sortBy, setSortBy] = useState<"schedule_desc" | "schedule_asc">(
+    "schedule_desc"
+  );
   const [linkModal, setLinkModal] = useState<{
     appt: AppointmentRow;
     value: string;
@@ -106,29 +109,46 @@ export default function AppointmentsTable({
     }
 
     return true;
+  }).sort((a, b) => {
+    const aTime = new Date(a.scheduled_at).getTime();
+    const bTime = new Date(b.scheduled_at).getTime();
+    return sortBy === "schedule_asc" ? aTime - bTime : bTime - aTime;
   });
 
   return (
     <div className="rounded-2xl border border-[#E3ECEF] bg-white p-5 shadow-2xs">
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <h3 className="text-sm font-bold text-[#0D3B55]">{title}</h3>
-        <div className="flex items-center gap-1.5 rounded-xl bg-[#F2F6F8] p-1">
-          {(["all", "pending", "confirmed", "completed"] as FilterTab[]).map(
-            (tab) => (
-              <button
-                key={tab}
-                type="button"
-                onClick={() => setFilter(tab)}
-                className={`rounded-lg px-3 py-1 text-xs font-semibold capitalize transition ${
-                  filter === tab
-                    ? "bg-[#138A72] text-white shadow-2xs"
-                    : "text-[#587482] hover:text-[#0D3B55]"
-                }`}
-              >
-                {tab}
-              </button>
-            )
-          )}
+        <div className="flex flex-wrap items-center gap-2">
+          <select
+            aria-label="Sort appointments by date"
+            value={sortBy}
+            onChange={(e) =>
+              setSortBy(e.target.value as "schedule_desc" | "schedule_asc")
+            }
+            className="rounded-xl border border-[#DCE7EC] bg-white px-2.5 py-1.5 text-xs font-semibold text-[#0D3B55] outline-none focus:border-[#138A72]"
+          >
+            <option value="schedule_desc">Latest Schedule</option>
+            <option value="schedule_asc">Earliest Schedule</option>
+          </select>
+          <div className="flex items-center gap-1.5 rounded-xl bg-[#F2F6F8] p-1">
+            {(["all", "pending", "confirmed", "completed"] as FilterTab[]).map(
+              (tab) => (
+                <button
+                  key={tab}
+                  type="button"
+                  onClick={() => setFilter(tab)}
+                  className={`rounded-lg px-3 py-1 text-xs font-semibold capitalize transition ${
+                    filter === tab
+                      ? "bg-[#138A72] text-white shadow-2xs"
+                      : "text-[#587482] hover:text-[#0D3B55]"
+                  }`}
+                >
+                  {tab}
+                </button>
+              )
+            )}
+          </div>
         </div>
       </div>
 

@@ -118,6 +118,9 @@ export default function SecretaryBookingsView({
     to: "",
   });
   const [activeTab, setActiveTab] = useState<BookingTab>("all");
+  const [sortBy, setSortBy] = useState<
+    "schedule_desc" | "schedule_asc" | "created_desc"
+  >("schedule_desc");
 
   // Manage modal
   const [selected, setSelected] = useState<SecretaryBookingRow | null>(null);
@@ -165,7 +168,7 @@ export default function SecretaryBookingsView({
 
   const filtered = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
-    return bookings.filter((b) => {
+    const list = bookings.filter((b) => {
       if (activeTab === "pending") {
         if (!["pending_confirmation", "pending_payment"].includes(b.status)) {
           return false;
@@ -182,7 +185,12 @@ export default function SecretaryBookingsView({
         if (b.status !== "completed") return false;
       }
 
-      const day = b.scheduled_at.slice(0, 10);
+      const day = new Intl.DateTimeFormat("en-CA", {
+        timeZone: "Asia/Manila",
+        year: "numeric",
+        month: "2-digit",
+        day: "2-digit",
+      }).format(new Date(b.scheduled_at));
       if (dateRange.from && day < dateRange.from) return false;
       if (dateRange.to && day > dateRange.to) return false;
 
@@ -200,7 +208,25 @@ export default function SecretaryBookingsView({
         .toLowerCase()
         .includes(q);
     });
-  }, [bookings, activeTab, searchQuery, dateRange]);
+
+    return [...list].sort((a, b) => {
+      if (sortBy === "schedule_asc") {
+        return (
+          new Date(a.scheduled_at).getTime() -
+          new Date(b.scheduled_at).getTime()
+        );
+      }
+      if (sortBy === "created_desc") {
+        return (
+          new Date(b.created_at).getTime() -
+          new Date(a.created_at).getTime()
+        );
+      }
+      return (
+        new Date(b.scheduled_at).getTime() - new Date(a.scheduled_at).getTime()
+      );
+    });
+  }, [bookings, activeTab, searchQuery, dateRange, sortBy]);
 
   const handleSaveBooking = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -434,55 +460,119 @@ export default function SecretaryBookingsView({
           />
         </div>
 
-        <div className="flex flex-wrap items-center gap-2 border-b border-[#E2ECEE] pb-3">
-          {(
-            [
-              { key: "all", label: "All", count: bookings.length },
-              { key: "pending", label: "Pending", count: pendingCount },
-              {
-                key: "payment",
-                label: "Payment Review",
-                count: paymentReviewCount,
-              },
-              {
-                key: "reschedule",
-                label: "Reschedule Requests",
-                count: rescheduleCount,
-              },
-              {
-                key: "assigned",
-                label: "Confirmed & Ongoing",
-                count: bookings.filter((b) =>
-                  ["confirmed", "assigned_to_doctor", "ongoing"].includes(
-                    b.status
-                  )
-                ).length,
-              },
-              { key: "completed", label: "Completed", count: completedCount },
-            ] as const
-          ).map((t) => (
-            <button
-              key={t.key}
-              type="button"
-              onClick={() => setActiveTab(t.key)}
-              className={`inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-semibold transition ${
-                activeTab === t.key
-                  ? "bg-[#073B3A] text-white"
-                  : "border border-[#DCE7EC] bg-white text-[#4C6B7A] hover:bg-[#F4F8FA]"
-              }`}
-            >
-              <span>{t.label}</span>
-              <span
-                className={`rounded-full px-1.5 py-0.5 text-[10px] ${
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E2ECEE] pb-3">
+          <div className="flex flex-wrap items-center gap-2">
+            {(
+              [
+                { key: "all", label: "All", count: bookings.length },
+                { key: "pending", label: "Pending", count: pendingCount },
+                {
+                  key: "payment",
+                  label: "Payment Review",
+                  count: paymentReviewCount,
+                },
+                {
+                  key: "reschedule",
+                  label: "Reschedule Requests",
+                  count: rescheduleCount,
+                },
+                {
+                  key: "assigned",
+                  label: "Confirmed & Ongoing",
+                  count: bookings.filter((b) =>
+                    ["confirmed", "assigned_to_doctor", "ongoing"].includes(
+                      b.status
+                    )
+                  ).length,
+                },
+                { key: "completed", label: "Completed", count: completedCount },
+              ] as const
+            ).map((t) => (
+              <button
+                key={t.key}
+                type="button"
+                onClick={() => setActiveTab(t.key)}
+                className={`inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-semibold transition ${
                   activeTab === t.key
-                    ? "bg-white/20 text-white"
-                    : "bg-[#EFF5F7] text-[#355362]"
+                    ? "bg-[#073B3A] text-white"
+                    : "border border-[#DCE7EC] bg-white text-[#4C6B7A] hover:bg-[#F4F8FA]"
                 }`}
               >
-                {t.count}
+                <span>{t.label}</span>
+                <span
+                  className={`rounded-full px-1.5 py-0.5 text-[10px] ${
+                    activeTab === t.key
+                      ? "bg-white/20 text-white"
+                      : "bg-[#EFF5F7] text-[#355362]"
+                  }`}
+                >
+                  {t.count}
+                </span>
+              </button>
+            ))}
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2.5">
+            <div className="flex flex-wrap items-center gap-1.5 rounded-xl border border-[#DCE7EC] bg-white px-2.5 py-1">
+              <span className="text-[11px] font-semibold text-[#5A7684]">
+                Date:
               </span>
-            </button>
-          ))}
+              <input
+                type="date"
+                aria-label="Filter bookings from date"
+                value={dateRange.from}
+                onChange={(e) =>
+                  setDateRange((prev) => ({ ...prev, from: e.target.value }))
+                }
+                className="bg-transparent text-xs font-medium text-[#0D3B55] outline-none"
+              />
+              <span className="text-[11px] text-[#94A8B3]">to</span>
+              <input
+                type="date"
+                aria-label="Filter bookings to date"
+                value={dateRange.to}
+                onChange={(e) =>
+                  setDateRange((prev) => ({ ...prev, to: e.target.value }))
+                }
+                className="bg-transparent text-xs font-medium text-[#0D3B55] outline-none"
+              />
+              {(dateRange.from || dateRange.to) && (
+                <button
+                  type="button"
+                  onClick={() => setDateRange({ from: "", to: "" })}
+                  className="ml-1 rounded-md bg-[#EFF5F7] px-1.5 py-0.5 text-[10px] font-semibold text-[#0D3B55] hover:bg-[#DCE7EC]"
+                >
+                  Clear
+                </button>
+              )}
+            </div>
+
+            <div className="flex items-center gap-2">
+              <label
+                htmlFor="bookings-sort"
+                className="text-[11px] font-semibold text-[#5A7684]"
+              >
+                Sort by:
+              </label>
+              <select
+                id="bookings-sort"
+                value={sortBy}
+                onChange={(e) =>
+                  setSortBy(
+                    e.target.value as
+                      | "schedule_desc"
+                      | "schedule_asc"
+                      | "created_desc"
+                  )
+                }
+                className="rounded-xl border border-[#DCE7EC] bg-white px-3 py-1.5 text-xs font-semibold text-[#0D3B55] outline-none focus:border-[#138A72]"
+              >
+                <option value="schedule_desc">Latest Schedule First</option>
+                <option value="schedule_asc">Earliest Schedule First</option>
+                <option value="created_desc">Most Recently Booked</option>
+              </select>
+            </div>
+          </div>
         </div>
 
         <div className="space-y-3">

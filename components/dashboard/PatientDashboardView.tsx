@@ -179,23 +179,31 @@ export default function PatientDashboardView({
                             : nextAppointment.consultation_link;
                         if (!targetUrl) return null;
                         return (
-                          <a
-                            href={targetUrl}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="inline-flex items-center gap-1.5 rounded-xl bg-[#138A72] px-3.5 py-2 text-xs font-bold text-white shadow-xs transition hover:bg-[#0F735F]"
-                          >
-                            {nextAppointment.consultation_method === "video" ? (
-                              <Video className="h-3.5 w-3.5" />
-                            ) : (
-                              <MessageSquare className="h-3.5 w-3.5" />
+                          <div className="space-y-1.5">
+                            <a
+                              href={targetUrl}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="inline-flex items-center gap-1.5 rounded-xl bg-[#138A72] px-3.5 py-2 text-xs font-bold text-white shadow-xs transition hover:bg-[#0F735F]"
+                            >
+                              {nextAppointment.consultation_method === "video" ? (
+                                <Video className="h-3.5 w-3.5" />
+                              ) : (
+                                <MessageSquare className="h-3.5 w-3.5" />
+                              )}
+                              <span>
+                                {nextAppointment.consultation_method === "chat"
+                                  ? "Open Facebook Chat"
+                                  : "Join Video Consultation"}
+                              </span>
+                            </a>
+                            {nextAppointment.consultation_method === "video" && (
+                              <p className="text-[11px] font-medium text-[#4F6D7A]">
+                                Please be in the meeting room at least 5 minutes
+                                before the consultation.
+                              </p>
                             )}
-                            <span>
-                              {nextAppointment.consultation_method === "chat"
-                                ? "Open Facebook Chat"
-                                : "Join Video Consultation"}
-                            </span>
-                          </a>
+                          </div>
                         );
                       })()}
                   </div>

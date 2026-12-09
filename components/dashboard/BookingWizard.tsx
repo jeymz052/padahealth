@@ -151,9 +151,9 @@ export default function BookingWizard({
         if (d.consultationType) setConsultationType(d.consultationType);
         if (typeof d.requestMedCert === "boolean")
           setRequestMedCert(d.requestMedCert);
-        if (d.doctorMode === "specific" || d.doctorMode === "next_available")
-          setDoctorMode(d.doctorMode);
-        if (d.selectedDoctorId) setSelectedDoctorId(d.selectedDoctorId);
+        // Always default to Next Available Doctor (no doctor marketplace)
+        setDoctorMode("next_available");
+        setSelectedDoctorId("");
         if (d.method === "chat" || d.method === "video") setMethod(d.method);
         if (d.selectedDate && d.selectedDate >= today)
           initialDate = d.selectedDate;
@@ -684,88 +684,33 @@ export default function BookingWizard({
             </div>
           )}
 
-          {/* ================= STEP 2: DOCTOR SELECTION ================= */}
+          {/* ================= STEP 2: DOCTOR ASSIGNMENT ================= */}
           {step === 2 && (
             <div className="space-y-4">
               <p className="text-xs font-semibold text-[#4F6D7A]">
-                Choose a specific doctor or select the next available doctor:
+                Your consultation will be assigned to our next available
+                licensed physician:
               </p>
 
-              <button
-                type="button"
-                onClick={() => {
-                  setDoctorMode("next_available");
-                  setSelectedDoctorId("");
-                }}
-                className={`flex w-full items-center justify-between rounded-xl border p-4 text-left transition ${
-                  doctorMode === "next_available"
-                    ? "border-[#138A72] bg-[#E6F7EE]/55 ring-2 ring-[#138A72]/20"
-                    : "border-[#DCE7EC] bg-[#FAFDFE] hover:border-[#138A72]/40"
-                }`}
-              >
+              <div className="flex w-full items-center justify-between rounded-xl border border-[#138A72] bg-[#E6F7EE]/55 p-4 text-left ring-2 ring-[#138A72]/20">
                 <div className="flex items-center gap-3">
                   <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#138A72] text-white">
                     <UserCheck className="h-5 w-5" />
                   </div>
                   <div>
                     <p className="text-sm font-bold text-[#0D3B55]">
-                      Next Available Doctor (Recommended)
+                      Next Available Doctor
                     </p>
                     <p className="text-xs text-[#6B8794]">
-                      Automatically assigns the earliest available physician for
-                      your selected specialty.
+                      Our clinic staff will assign an available physician for
+                      your selected specialty and preferred schedule.
                     </p>
                   </div>
                 </div>
                 <span className="rounded-full bg-[#DCFCE7] px-2.5 py-0.5 text-[10px] font-bold text-[#059669]">
-                  Fastest
+                  Selected
                 </span>
-              </button>
-
-              {matchingDoctors.length > 0 && (
-                <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-                  {matchingDoctors.map((doc) => {
-                    const active =
-                      doctorMode === "specific" &&
-                      selectedDoctorId === doc.user_id;
-                    return (
-                      <button
-                        key={doc.user_id}
-                        type="button"
-                        onClick={() => {
-                          setDoctorMode("specific");
-                          setSelectedDoctorId(doc.user_id);
-                        }}
-                        className={`rounded-xl border p-3.5 text-left transition ${
-                          active
-                            ? "border-[#138A72] bg-[#E6F7EE]/55 ring-2 ring-[#138A72]/20"
-                            : "border-[#DCE7EC] bg-white hover:border-[#138A72]/40"
-                        }`}
-                      >
-                        <div className="flex items-center justify-between gap-2">
-                          <p className="text-sm font-bold text-[#0D3B55]">
-                            {doc.profile?.full_name || "PADA Physician"}
-                          </p>
-                          <span
-                            className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${
-                              doc.is_available
-                                ? "bg-emerald-50 text-emerald-700"
-                                : "bg-amber-50 text-amber-700"
-                            }`}
-                          >
-                            {doc.is_available
-                              ? "Available"
-                              : "Next avail. fallback"}
-                          </span>
-                        </div>
-                        <p className="mt-1 text-[11px] capitalize text-[#6B8794]">
-                          {doc.specialty.replace("_", " ")} · Chat &amp; Video
-                        </p>
-                      </button>
-                    );
-                  })}
-                </div>
-              )}
+              </div>
             </div>
           )}
 

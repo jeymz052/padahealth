@@ -99,6 +99,12 @@ async function BookConsultationContent() {
     },
   ];
 
+  const isMedicalHistoryComplete = Boolean(
+    patientProfile?.existing_medical_conditions?.trim() ||
+      patientProfile?.allergies?.trim() ||
+      patientProfile?.current_medications?.trim()
+  );
+
   const defaultHistory = [
     patientProfile?.existing_medical_conditions
       ? `Conditions: ${patientProfile.existing_medical_conditions}`
@@ -123,6 +129,7 @@ async function BookConsultationContent() {
       }
       medCertFee={Number(settingsRow?.medical_certificate_fee ?? 200)}
       defaultMedicalHistory={defaultHistory}
+      isMedicalHistoryComplete={isMedicalHistoryComplete}
       paymentMethods={(paymentMethods as PaymentMethodOption[]) ?? []}
     />
   );

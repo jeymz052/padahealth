@@ -684,23 +684,31 @@ export default function PatientAppointmentsPageView({
                               : appt.consultation_link;
                           if (!targetUrl) return null;
                           return (
-                            <a
-                              href={targetUrl}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className="inline-flex items-center gap-1.5 rounded-xl bg-[#138A72] px-3 py-2 text-xs font-bold text-white shadow-xs transition hover:bg-[#0F735F]"
-                            >
-                              {appt.consultation_method === "video" ? (
-                                <Video className="h-3.5 w-3.5" />
-                              ) : (
-                                <MessageSquare className="h-3.5 w-3.5" />
+                            <div className="flex flex-col items-start gap-1">
+                              <a
+                                href={targetUrl}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="inline-flex items-center gap-1.5 rounded-xl bg-[#138A72] px-3 py-2 text-xs font-bold text-white shadow-xs transition hover:bg-[#0F735F]"
+                              >
+                                {appt.consultation_method === "video" ? (
+                                  <Video className="h-3.5 w-3.5" />
+                                ) : (
+                                  <MessageSquare className="h-3.5 w-3.5" />
+                                )}
+                                <span>
+                                  {appt.consultation_method === "chat"
+                                    ? "Open Facebook Chat"
+                                    : "Join Video Consultation"}
+                                </span>
+                              </a>
+                              {appt.consultation_method === "video" && (
+                                <p className="text-[11px] font-medium text-[#4F6D7A]">
+                                  Please be in the meeting room at least 5 minutes
+                                  before the consultation.
+                                </p>
                               )}
-                              <span>
-                                {appt.consultation_method === "chat"
-                                  ? "Open Facebook Chat"
-                                  : "Join Video Consultation"}
-                              </span>
-                            </a>
+                            </div>
                           );
                         })()}
 
@@ -724,30 +732,14 @@ export default function PatientAppointmentsPageView({
                       )}
 
                       {canCancel && (
-                        <>
-                          <button
-                            type="button"
-                            onClick={() => openRescheduleModal(appt)}
-                            className="inline-flex items-center gap-1.5 rounded-xl border border-purple-200 bg-purple-50/70 px-3 py-2 text-xs font-semibold text-purple-700 transition hover:bg-purple-100"
-                          >
-                            <RefreshCw className="h-3.5 w-3.5" />
-                            <span>Reschedule</span>
-                          </button>
-
-                          <button
-                            type="button"
-                            disabled={cancellingId === appt.id}
-                            onClick={() => handleCancelAppointment(appt)}
-                            className="inline-flex items-center gap-1.5 rounded-xl border border-red-200 bg-red-50/70 px-3 py-2 text-xs font-semibold text-red-700 transition hover:bg-red-100 disabled:opacity-60"
-                          >
-                            {cancellingId === appt.id ? (
-                              <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                            ) : (
-                              <XCircle className="h-3.5 w-3.5" />
-                            )}
-                            <span>Cancel</span>
-                          </button>
-                        </>
+                        <button
+                          type="button"
+                          onClick={() => openRescheduleModal(appt)}
+                          className="inline-flex items-center gap-1.5 rounded-xl border border-purple-200 bg-purple-50/70 px-3 py-2 text-xs font-semibold text-purple-700 transition hover:bg-purple-100"
+                        >
+                          <RefreshCw className="h-3.5 w-3.5" />
+                          <span>Reschedule</span>
+                        </button>
                       )}
                     </div>
                   </div>

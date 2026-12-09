@@ -65,8 +65,8 @@ const ROLE_NAV_ITEMS: Record<UserRole, NavItem[]> = {
   secretary: [
     { label: "Dashboard", href: "/dashboard/secretary", icon: LayoutDashboard },
     { label: "All Bookings", href: "/dashboard/secretary/bookings", icon: CalendarDays },
+    { label: "Patients", href: "/dashboard/secretary/patients", icon: Users },
     { label: "Inquiries", href: "/dashboard/secretary/inquiries", icon: MessageSquare },
-    { label: "Doctor Schedules", href: "/dashboard/secretary/schedules", icon: Stethoscope },
     { label: "Documents", href: "/dashboard/secretary/documents", icon: FileText },
     { label: "Profile Settings", href: "/dashboard/secretary/profile", icon: Settings },
   ],
