@@ -32,7 +32,7 @@ export default function BookConsultationPageView({
   paymentMethods: PaymentMethodOption[];
 }) {
   const router = useRouter();
-  const needsProfileCompletion =
+  const showProfileReminder =
     profile.role === "patient" && !isMedicalHistoryComplete;
 
   return (
@@ -40,54 +40,45 @@ export default function BookConsultationPageView({
       profile={profile}
       unreadNotifications={unreadNotifications}
     >
-      <div className="w-full">
-        {needsProfileCompletion ? (
-          <div className="mx-auto max-w-2xl rounded-2xl border border-amber-200 bg-white p-6 shadow-sm sm:p-8">
-            <div className="flex items-start gap-4">
-              <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-amber-50 text-amber-600">
-                <ClipboardList className="h-5 w-5" />
+      <div className="w-full space-y-4">
+        {showProfileReminder && (
+          <div className="mx-auto flex max-w-4xl flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-200 bg-amber-50/80 px-5 py-3.5 text-sm shadow-2xs">
+            <div className="flex items-start gap-3">
+              <div className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-amber-100 text-amber-700">
+                <ClipboardList className="h-4 w-4" />
               </div>
-              <div className="space-y-2">
-                <div className="inline-flex items-center gap-1.5 rounded-full bg-amber-50 px-2.5 py-0.5 text-[11px] font-bold text-amber-700">
+              <div>
+                <p className="flex items-center gap-1.5 text-xs font-bold text-amber-900">
                   <AlertCircle className="h-3.5 w-3.5" />
-                  <span>Medical History Required</span>
-                </div>
-                <h2 className="text-lg font-bold text-[#0D3B55]">
-                  Please complete your Profile Settings before booking
-                </h2>
-                <p className="text-sm leading-relaxed text-[#5A7684]">
-                  To help our physicians prepare safely for your consultation,
-                  please fill out your medical history (Existing Medical
-                  Conditions, Allergies, or Current Medications) in{" "}
-                  <strong className="text-[#0D3B55]">Profile Settings</strong>{" "}
-                  first. If you have none, simply enter{" "}
-                  <span className="font-semibold text-[#0D3B55]">None</span>.
+                  <span>Profile Reminder</span>
                 </p>
-                <div className="pt-3">
-                  <Link
-                    href="/dashboard/patient/profile"
-                    className="inline-flex items-center gap-2 rounded-xl bg-[#138A72] px-5 py-2.5 text-sm font-bold text-white shadow-xs transition hover:bg-[#0F735F]"
-                  >
-                    <span>Go to Profile Settings</span>
-                    <ArrowRight className="h-4 w-4" />
-                  </Link>
-                </div>
+                <p className="mt-0.5 text-xs text-amber-800">
+                  Please fill out your profile (medical history, allergies, and
+                  current medications) so that the doctor may better help you.
+                </p>
               </div>
             </div>
+            <Link
+              href="/dashboard/patient/profile"
+              className="inline-flex items-center gap-1.5 rounded-xl bg-[#138A72] px-3.5 py-2 text-xs font-bold text-white shadow-2xs transition hover:bg-[#0F735F]"
+            >
+              <span>Update Profile</span>
+              <ArrowRight className="h-3.5 w-3.5" />
+            </Link>
           </div>
-        ) : (
-          <BookingWizard
-            patientId={profile.id}
-            doctors={doctors}
-            consultationTypes={consultationTypes}
-            medCertFee={medCertFee}
-            defaultMedicalHistory={defaultMedicalHistory}
-            paymentMethods={paymentMethods}
-            onSuccess={() => {
-              router.refresh();
-            }}
-          />
         )}
+
+        <BookingWizard
+          patientId={profile.id}
+          doctors={doctors}
+          consultationTypes={consultationTypes}
+          medCertFee={medCertFee}
+          defaultMedicalHistory={defaultMedicalHistory}
+          paymentMethods={paymentMethods}
+          onSuccess={() => {
+            router.refresh();
+          }}
+        />
       </div>
     </DashboardShell>
   );
