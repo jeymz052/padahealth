@@ -56,8 +56,24 @@ export default function PatientDashboardView({
     "ongoing",
   ];
 
+  const todayManila = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Manila",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(new Date());
+
   const upcomingAppointments = appointments
-    .filter((a) => activeStatuses.includes(a.status))
+    .filter((a) => {
+      if (!activeStatuses.includes(a.status)) return false;
+      const apptDay = new Intl.DateTimeFormat("en-CA", {
+        timeZone: "Asia/Manila",
+        year: "numeric",
+        month: "2-digit",
+        day: "2-digit",
+      }).format(new Date(a.scheduled_at));
+      return apptDay >= todayManila;
+    })
     .sort(
       (a, b) =>
         new Date(a.scheduled_at).getTime() - new Date(b.scheduled_at).getTime()
@@ -279,13 +295,6 @@ export default function PatientDashboardView({
               </ul>
             </div>
           </div>
-
-          {/* Appointments History Table */}
-          <AppointmentsTable
-            title="My Appointments"
-            appointments={dateFilteredAppointments}
-            perspective="patient"
-          />
         </div>
 
         {/* Right Rail */}
@@ -322,6 +331,15 @@ export default function PatientDashboardView({
 
           <UpcomingAppointmentsRail
             appointments={appointments}
+            perspective="patient"
+          />
+        </div>
+
+        {/* Full-Width Appointments History Table */}
+        <div className="xl:col-span-12">
+          <AppointmentsTable
+            title="My Appointments"
+            appointments={dateFilteredAppointments}
             perspective="patient"
           />
         </div>

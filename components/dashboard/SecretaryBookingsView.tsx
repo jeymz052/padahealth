@@ -246,6 +246,9 @@ export default function SecretaryBookingsView({
     ) {
       payload.confirmed_at = new Date().toISOString();
     }
+    if (nextStatus === "completed" && selected.status !== "completed") {
+      payload.completed_at = new Date().toISOString();
+    }
 
     const { data: updated, error } = await supabase
       .from("appointments")
@@ -291,7 +294,12 @@ export default function SecretaryBookingsView({
     );
     setFeedback({ type: "success", text: "Booking updated and assigned." });
     triggerAppointmentNotification({
-      event: nextStatus === "cancelled" ? "appointment_cancelled" : "booking_updated",
+      event:
+        nextStatus === "cancelled"
+          ? "appointment_cancelled"
+          : nextStatus === "completed"
+            ? "consultation_completed"
+            : "booking_updated",
       appointmentId: selected.id,
     });
     router.refresh();
@@ -396,6 +404,41 @@ export default function SecretaryBookingsView({
       event: "reschedule_decision",
       appointmentId: b.id,
       decision,
+    });
+    router.refresh();
+  };
+
+  const handleMarkDone = async (b: SecretaryBookingRow) => {
+    setSaving(true);
+    setFeedback(null);
+    const nowIso = new Date().toISOString();
+    const { data: updatedRow, error } = await supabase
+      .from("appointments")
+      .update({
+        status: "completed",
+        completed_at: nowIso,
+      })
+      .eq("id", b.id)
+      .select("id")
+      .maybeSingle();
+
+    setSaving(false);
+    if (error || !updatedRow) {
+      setFeedback({
+        type: "error",
+        text: error?.message ?? "Unable to mark appointment as done.",
+      });
+      return;
+    }
+
+    setBookings((prev) =>
+      prev.map((item) =>
+        item.id === b.id ? { ...item, status: "completed" } : item
+      )
+    );
+    triggerAppointmentNotification({
+      event: "consultation_completed",
+      appointmentId: b.id,
     });
     router.refresh();
   };
@@ -623,6 +666,22 @@ export default function SecretaryBookingsView({
                 </div>
 
                 <div className="flex flex-wrap items-center gap-2">
+                  {[
+                    "confirmed",
+                    "assigned_to_doctor",
+                    "ongoing",
+                    "rescheduled",
+                  ].includes(b.status) && (
+                    <button
+                      type="button"
+                      disabled={saving}
+                      onClick={() => handleMarkDone(b)}
+                      className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-3.5 py-2 text-xs font-semibold text-white transition hover:bg-emerald-700 disabled:opacity-50"
+                    >
+                      <CheckCircle2 className="h-3.5 w-3.5" />
+                      Mark Done
+                    </button>
+                  )}
                   <button
                     type="button"
                     onClick={() => openModal(b)}

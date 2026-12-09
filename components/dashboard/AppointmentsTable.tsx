@@ -298,6 +298,26 @@ export default function AppointmentsTable({
                               </button>
                             )}
 
+                          {perspective === "staff" &&
+                            onStatusAction &&
+                            [
+                              "confirmed",
+                              "assigned_to_doctor",
+                              "ongoing",
+                              "rescheduled",
+                            ].includes(appt.status) && (
+                              <button
+                                type="button"
+                                disabled={updatingId === appt.id}
+                                onClick={() =>
+                                  onStatusAction(appt.id, "completed")
+                                }
+                                className="rounded-lg bg-emerald-600 px-2.5 py-1 text-[11px] font-semibold text-white transition hover:bg-emerald-700 disabled:opacity-50"
+                              >
+                                Mark Done
+                              </button>
+                            )}
+
                           {perspective === "doctor" &&
                             onStatusAction &&
                             ["confirmed", "assigned_to_doctor"].includes(

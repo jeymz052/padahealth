@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
+import { triggerAppointmentNotification } from "@/lib/notifications/client";
 import DashboardShell from "@/components/dashboard/DashboardShell";
 import PastelStatCard from "@/components/dashboard/PastelStatCard";
 import AppointmentsTable from "@/components/dashboard/AppointmentsTable";
@@ -82,9 +83,13 @@ export default function SecretaryDashboardView({
     nextStatus: string
   ) => {
     setUpdatingId(appointmentId);
+    const payload: Record<string, unknown> = { status: nextStatus };
+    if (nextStatus === "completed") {
+      payload.completed_at = new Date().toISOString();
+    }
     const { error } = await supabase
       .from("appointments")
-      .update({ status: nextStatus })
+      .update(payload)
       .eq("id", appointmentId);
 
     if (!error) {
@@ -93,6 +98,12 @@ export default function SecretaryDashboardView({
           a.id === appointmentId ? { ...a, status: nextStatus } : a
         )
       );
+      if (nextStatus === "completed") {
+        triggerAppointmentNotification({
+          event: "consultation_completed",
+          appointmentId,
+        });
+      }
       router.refresh();
     }
     setUpdatingId(null);
