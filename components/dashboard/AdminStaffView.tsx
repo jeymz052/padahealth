@@ -17,6 +17,7 @@ import {
   Plus,
   ShieldCheck,
   Stethoscope,
+  Trash2,
   UserCheck,
   Users,
   X,
@@ -88,6 +89,9 @@ export default function AdminStaffView({
   const [specialty, setSpecialty] = useState("general_physician");
   const [prcNumber, setPrcNumber] = useState("");
   const [creating, setCreating] = useState(false);
+  const [confirmDeleteMember, setConfirmDeleteMember] =
+    useState<StaffMemberRow | null>(null);
+  const [deletingId, setDeletingId] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<{
     type: "success" | "error";
     text: string;
@@ -152,6 +156,41 @@ export default function AdminStaffView({
       text: `${member.full_name} has been ${nextActive ? "activated" : "deactivated"}.`,
     });
     router.refresh();
+  };
+
+  const handleDeleteStaff = async (member: StaffMemberRow) => {
+    setDeletingId(member.id);
+    setFeedback(null);
+    try {
+      const res = await fetch("/api/admin/delete-staff", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ staffId: member.id }),
+      });
+      const json = (await res.json().catch(() => ({}))) as { error?: string };
+      if (!res.ok) {
+        setFeedback({
+          type: "error",
+          text: json.error ?? "Failed to delete staff account.",
+        });
+        return;
+      }
+
+      setStaff((prev) => prev.filter((item) => item.id !== member.id));
+      setFeedback({
+        type: "success",
+        text: `${member.full_name} was permanently deleted.`,
+      });
+      setConfirmDeleteMember(null);
+      router.refresh();
+    } catch {
+      setFeedback({
+        type: "error",
+        text: "Failed to delete staff account.",
+      });
+    } finally {
+      setDeletingId(null);
+    }
   };
 
   const handleCreateStaff = async (e: React.FormEvent) => {
@@ -362,13 +401,28 @@ export default function AdminStaffView({
                       </td>
                       <td className="py-3 text-right">
                         {member.id !== profile.id && (
-                          <button
-                            type="button"
-                            onClick={() => handleToggleActive(member)}
-                            className="rounded-lg border border-[#DCE7EC] px-2.5 py-1 font-semibold text-[#0D3B55] hover:bg-[#F4F8FA]"
-                          >
-                            {member.is_active ? "Deactivate" : "Activate"}
-                          </button>
+                          <div className="inline-flex items-center justify-end gap-1.5">
+                            <button
+                              type="button"
+                              onClick={() => handleToggleActive(member)}
+                              className="rounded-lg border border-[#DCE7EC] px-2.5 py-1 font-semibold text-[#0D3B55] hover:bg-[#F4F8FA]"
+                            >
+                              {member.is_active ? "Deactivate" : "Activate"}
+                            </button>
+                            <button
+                              type="button"
+                              disabled={deletingId === member.id}
+                              onClick={() => setConfirmDeleteMember(member)}
+                              className="inline-flex items-center gap-1 rounded-lg border border-red-200 bg-red-50/70 px-2.5 py-1 font-semibold text-red-700 transition hover:bg-red-100 disabled:opacity-60"
+                            >
+                              {deletingId === member.id ? (
+                                <Loader2 className="h-3 w-3 animate-spin" />
+                              ) : (
+                                <Trash2 className="h-3 w-3" />
+                              )}
+                              Delete
+                            </button>
+                          </div>
                         )}
                       </td>
                     </tr>
@@ -525,6 +579,71 @@ export default function AdminStaffView({
                 </button>
               </div>
             </form>
+          </div>
+        </div>
+      )}
+
+      {confirmDeleteMember && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#072B2D]/60 p-4 backdrop-blur-xs">
+          <div className="w-full max-w-md rounded-2xl border border-[#DCE7EC] bg-white p-6 text-xs shadow-2xl">
+            <div className="flex items-start gap-3.5">
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-red-50 text-red-600">
+                <Trash2 className="h-5 w-5" />
+              </div>
+              <div className="min-w-0 flex-1">
+                <h3 className="text-base font-bold text-[#0D3B55]">
+                  Delete Staff Account
+                </h3>
+                <p className="mt-1 text-xs leading-relaxed text-[#5A7684]">
+                  This will permanently remove their login credentials, profile,
+                  and schedules. This action cannot be undone.
+                </p>
+              </div>
+              <button
+                type="button"
+                disabled={deletingId === confirmDeleteMember.id}
+                onClick={() => setConfirmDeleteMember(null)}
+                className="rounded-lg p-1 text-[#6B8794] hover:bg-[#F3F8FA] disabled:opacity-50"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <div className="mt-4 rounded-xl border border-[#E2ECEE] bg-[#F8FBFD] p-3.5">
+              <p className="text-sm font-bold text-[#0D3B55]">
+                {confirmDeleteMember.full_name}
+              </p>
+              <p className="mt-0.5 text-xs text-[#5A7684]">
+                {confirmDeleteMember.email} &bull;{" "}
+                <span className="capitalize">
+                  {confirmDeleteMember.role.replace(/_/g, " ")}
+                </span>
+              </p>
+            </div>
+
+            <div className="mt-5 flex justify-end gap-2">
+              <button
+                type="button"
+                disabled={deletingId === confirmDeleteMember.id}
+                onClick={() => setConfirmDeleteMember(null)}
+                className="rounded-xl border border-[#DCE7EC] bg-white px-4 py-2 font-semibold text-[#4C6B7A] hover:bg-[#F4F8FA] disabled:opacity-50"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                disabled={deletingId === confirmDeleteMember.id}
+                onClick={() => handleDeleteStaff(confirmDeleteMember)}
+                className="inline-flex items-center gap-1.5 rounded-xl bg-red-600 px-4 py-2 font-semibold text-white shadow-xs transition hover:bg-red-700 disabled:opacity-60"
+              >
+                {deletingId === confirmDeleteMember.id ? (
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                ) : (
+                  <Trash2 className="h-3.5 w-3.5" />
+                )}
+                Delete Permanently
+              </button>
+            </div>
           </div>
         </div>
       )}

@@ -60,6 +60,8 @@ export default function SecretaryDocumentsView({
   );
   const [docCategory, setDocCategory] = useState("Prescription");
   const [uploading, setUploading] = useState(false);
+  const [confirmDeleteDoc, setConfirmDeleteDoc] =
+    useState<StaffDocumentAttachment | null>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
 
@@ -146,11 +148,6 @@ export default function SecretaryDocumentsView({
   };
 
   const handleDelete = async (att: StaffDocumentAttachment) => {
-    const confirmed = window.confirm(
-      `Delete "${att.file_name}"? This cannot be undone.`
-    );
-    if (!confirmed) return;
-
     setDeletingId(att.id);
     setMessage(null);
     try {
@@ -170,6 +167,7 @@ export default function SecretaryDocumentsView({
 
       setAttachments((prev) => prev.filter((item) => item.id !== att.id));
       setMessage(`${att.file_name} deleted.`);
+      setConfirmDeleteDoc(null);
       router.refresh();
     } catch {
       setMessage("Failed to delete document.");
@@ -347,7 +345,7 @@ export default function SecretaryDocumentsView({
                     <button
                       type="button"
                       disabled={deletingId === att.id}
-                      onClick={() => handleDelete(att)}
+                      onClick={() => setConfirmDeleteDoc(att)}
                       className="inline-flex items-center gap-1 rounded-xl border border-red-200 bg-red-50/70 px-3 py-1.5 font-semibold text-red-700 transition hover:bg-red-100 disabled:opacity-60"
                     >
                       {deletingId === att.id ? (
@@ -364,6 +362,71 @@ export default function SecretaryDocumentsView({
           )}
         </div>
       </div>
+
+      {confirmDeleteDoc && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#072B2D]/60 p-4 backdrop-blur-xs">
+          <div className="w-full max-w-md rounded-2xl border border-[#DCE7EC] bg-white p-6 text-xs shadow-2xl">
+            <div className="flex items-start gap-3.5">
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-red-50 text-red-600">
+                <Trash2 className="h-5 w-5" />
+              </div>
+              <div className="min-w-0 flex-1">
+                <h3 className="text-base font-bold text-[#0D3B55]">
+                  Delete Consultation Document
+                </h3>
+                <p className="mt-1 text-xs leading-relaxed text-[#5A7684]">
+                  This will permanently delete the file from storage and remove
+                  it from the appointment. This cannot be undone.
+                </p>
+              </div>
+              <button
+                type="button"
+                disabled={deletingId === confirmDeleteDoc.id}
+                onClick={() => setConfirmDeleteDoc(null)}
+                className="rounded-lg p-1 text-[#6B8794] hover:bg-[#F3F8FA] disabled:opacity-50"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <div className="mt-4 rounded-xl border border-[#E2ECEE] bg-[#F8FBFD] p-3.5">
+              <p className="truncate text-sm font-bold text-[#0D3B55]">
+                {confirmDeleteDoc.file_name}
+              </p>
+              <p className="mt-0.5 text-xs text-[#5A7684]">
+                {confirmDeleteDoc.appointment?.appointment_number ??
+                  "Appointment"}{" "}
+                &bull;{" "}
+                {confirmDeleteDoc.appointment?.patient?.full_name ?? "Patient"}
+              </p>
+            </div>
+
+            <div className="mt-5 flex justify-end gap-2">
+              <button
+                type="button"
+                disabled={deletingId === confirmDeleteDoc.id}
+                onClick={() => setConfirmDeleteDoc(null)}
+                className="rounded-xl border border-[#DCE7EC] bg-white px-4 py-2 font-semibold text-[#4C6B7A] hover:bg-[#F4F8FA] disabled:opacity-50"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                disabled={deletingId === confirmDeleteDoc.id}
+                onClick={() => handleDelete(confirmDeleteDoc)}
+                className="inline-flex items-center gap-1.5 rounded-xl bg-red-600 px-4 py-2 font-semibold text-white shadow-xs transition hover:bg-red-700 disabled:opacity-60"
+              >
+                {deletingId === confirmDeleteDoc.id ? (
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                ) : (
+                  <Trash2 className="h-3.5 w-3.5" />
+                )}
+                Delete Permanently
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </DashboardShell>
   );
 }
