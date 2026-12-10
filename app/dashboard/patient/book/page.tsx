@@ -16,11 +16,7 @@ import { hasSuperAdminAccess, type
 async function BookConsultationContent() {
   const { profile, unreadNotifications } = await requireUserProfile();
 
-  if (
-    profile.role !== "patient" &&
-    profile.role !== "secretary" &&
-    !hasSuperAdminAccess(profile)
-  ) {
+  if (profile.role !== "patient" && !hasSuperAdminAccess(profile)) {
     redirect(ROLE_HOME_PATH[profile.role]);
   }
 

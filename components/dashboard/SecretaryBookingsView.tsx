@@ -16,6 +16,8 @@ import {
   CheckCircle2,
   Clock,
   ExternalLink,
+  Eye,
+  FileText,
   Loader2,
   Stethoscope,
   UserCheck,
@@ -42,6 +44,10 @@ export interface SecretaryBookingRow {
   status: string;
   chief_complaint: string;
   symptoms: string | null;
+  symptom_duration?: string | null;
+  relevant_medical_history?: string | null;
+  consultation_fee?: number | null;
+  medical_certificate_fee?: number | null;
   total_amount: number;
   payment_status: string;
   payment_method_name: string | null;
@@ -58,7 +64,36 @@ export interface SecretaryBookingRow {
     full_name: string | null;
     email: string | null;
     mobile_number: string | null;
+    patient_profile?:
+      | {
+          date_of_birth: string | null;
+          sex: string | null;
+          complete_address: string | null;
+          emergency_contact_name: string | null;
+          emergency_contact_phone: string | null;
+          existing_medical_conditions: string | null;
+          allergies: string | null;
+          current_medications: string | null;
+        }
+      | {
+          date_of_birth: string | null;
+          sex: string | null;
+          complete_address: string | null;
+          emergency_contact_name: string | null;
+          emergency_contact_phone: string | null;
+          existing_medical_conditions: string | null;
+          allergies: string | null;
+          current_medications: string | null;
+        }[]
+      | null;
   } | null;
+  appointment_attachments?: {
+    id: string;
+    file_name: string;
+    file_path: string;
+    mime_type: string | null;
+    file_size_bytes: number | null;
+  }[];
   doctor: {
     user_id: string;
     specialty: string;
@@ -122,8 +157,11 @@ export default function SecretaryBookingsView({
     "schedule_desc" | "schedule_asc" | "created_desc"
   >("schedule_desc");
 
-  // Manage modal
+  // Manage modal & View Details modal
   const [selected, setSelected] = useState<SecretaryBookingRow | null>(null);
+  const [detailsRow, setDetailsRow] = useState<SecretaryBookingRow | null>(
+    null
+  );
   const [assignDoctorId, setAssignDoctorId] = useState("");
   const [nextStatus, setNextStatus] = useState("");
   const [notes, setNotes] = useState("");
@@ -684,6 +722,14 @@ export default function SecretaryBookingsView({
                   )}
                   <button
                     type="button"
+                    onClick={() => setDetailsRow(b)}
+                    className="inline-flex items-center gap-1.5 rounded-xl border border-[#DCE7EC] bg-white px-3.5 py-2 text-xs font-semibold text-[#0D3B55] transition hover:border-[#1D9A8E] hover:bg-[#E8F8F4]"
+                  >
+                    <Eye className="h-3.5 w-3.5 text-[#1D9A8E]" />
+                    View Details
+                  </button>
+                  <button
+                    type="button"
                     onClick={() => openModal(b)}
                     className="inline-flex items-center gap-1.5 rounded-xl bg-[#073B3A] px-3.5 py-2 text-xs font-semibold text-white hover:bg-[#0B5250]"
                   >
@@ -902,6 +948,292 @@ export default function SecretaryBookingsView({
           </div>
         </div>
       )}
+
+      {/* FULL PATIENT DETAILS MODAL */}
+      {detailsRow && (() => {
+        const rawBase = detailsRow.patient?.patient_profile;
+        const base = Array.isArray(rawBase) ? (rawBase[0] ?? null) : (rawBase ?? null);
+        return (
+          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+            <div className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-2xl border border-[#DCE7EC] bg-white p-6 text-xs shadow-xl">
+              <div className="flex items-start justify-between border-b border-[#EFF5F7] pb-3">
+                <div>
+                  <span className="font-mono font-bold text-[#1D9A8E]">
+                    {detailsRow.appointment_number}
+                  </span>
+                  <h3 className="mt-0.5 text-base font-bold text-[#0D3B55]">
+                    Patient Submission Details
+                  </h3>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setDetailsRow(null)}
+                  className="rounded-lg p-1.5 text-[#587482] hover:bg-[#EFF5F7]"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+
+              <div className="mt-4 space-y-4">
+                {/* Patient Info */}
+                <div className="rounded-xl border border-[#E2ECEE] bg-[#F8FBFD] p-4">
+                  <h4 className="mb-2 text-[11px] font-bold uppercase tracking-wider text-[#5A7684]">
+                    Patient Information
+                  </h4>
+                  <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                    <div>
+                      <span className="font-semibold text-[#5A7684]">Name:</span>{" "}
+                      <span className="font-bold text-[#0D3B55]">
+                        {detailsRow.patient?.full_name || "—"}
+                      </span>
+                    </div>
+                    <div>
+                      <span className="font-semibold text-[#5A7684]">Email:</span>{" "}
+                      <span className="text-[#0D3B55]">
+                        {detailsRow.patient?.email || "—"}
+                      </span>
+                    </div>
+                    <div>
+                      <span className="font-semibold text-[#5A7684]">Mobile:</span>{" "}
+                      <span className="text-[#0D3B55]">
+                        {detailsRow.patient?.mobile_number || "—"}
+                      </span>
+                    </div>
+                    <div>
+                      <span className="font-semibold text-[#5A7684]">DOB / Sex:</span>{" "}
+                      <span className="capitalize text-[#0D3B55]">
+                        {base?.date_of_birth || "—"} · {base?.sex || "—"}
+                      </span>
+                    </div>
+                    <div className="sm:col-span-2">
+                      <span className="font-semibold text-[#5A7684]">Address:</span>{" "}
+                      <span className="text-[#0D3B55]">
+                        {base?.complete_address || "—"}
+                      </span>
+                    </div>
+                    <div className="sm:col-span-2">
+                      <span className="font-semibold text-[#5A7684]">
+                        Emergency Contact:
+                      </span>{" "}
+                      <span className="text-[#0D3B55]">
+                        {base?.emergency_contact_name
+                          ? `${base.emergency_contact_name} (${base.emergency_contact_phone || "No phone"})`
+                          : "—"}
+                      </span>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Consultation & Schedule */}
+                <div className="rounded-xl border border-[#E2ECEE] bg-[#FAFDFE] p-4">
+                  <h4 className="mb-2 text-[11px] font-bold uppercase tracking-wider text-[#5A7684]">
+                    Consultation &amp; Schedule
+                  </h4>
+                  <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                    <div>
+                      <span className="font-semibold text-[#5A7684]">Type:</span>{" "}
+                      <span className="capitalize text-[#0D3B55]">
+                        {detailsRow.consultation_type.replace(/_/g, " ")}
+                      </span>
+                    </div>
+                    <div>
+                      <span className="font-semibold text-[#5A7684]">Method:</span>{" "}
+                      <span className="uppercase text-[#0D3B55]">
+                        {detailsRow.consultation_method}
+                      </span>
+                    </div>
+                    <div>
+                      <span className="font-semibold text-[#5A7684]">Schedule:</span>{" "}
+                      <span className="font-semibold text-[#0D3B55]">
+                        {formatDateTime(detailsRow.scheduled_at)}
+                      </span>
+                    </div>
+                    <div>
+                      <span className="font-semibold text-[#5A7684]">Booked On:</span>{" "}
+                      <span className="text-[#0D3B55]">
+                        {formatDateTime(detailsRow.created_at)}
+                      </span>
+                    </div>
+                    <div>
+                      <span className="font-semibold text-[#5A7684]">Doctor:</span>{" "}
+                      <span className="text-[#0D3B55]">
+                        {detailsRow.doctor?.profile?.full_name
+                          ? `Dr. ${detailsRow.doctor.profile.full_name}`
+                          : "Next Available Doctor (Unassigned)"}
+                      </span>
+                    </div>
+                    <div>
+                      <span className="font-semibold text-[#5A7684]">Med Cert:</span>{" "}
+                      <span className="text-[#0D3B55]">
+                        {detailsRow.medical_certificate_requested
+                          ? "Requested"
+                          : "Not requested"}
+                      </span>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Clinical Intake Filled by Patient */}
+                <div className="rounded-xl border border-[#E2ECEE] bg-white p-4">
+                  <h4 className="mb-2 text-[11px] font-bold uppercase tracking-wider text-[#5A7684]">
+                    Clinical Intake &amp; Medical History
+                  </h4>
+                  <div className="space-y-2.5">
+                    <div>
+                      <p className="font-semibold text-[#0D3B55]">
+                        Chief Complaint:
+                      </p>
+                      <p className="mt-0.5 whitespace-pre-wrap text-[#4C6B7A]">
+                        {detailsRow.chief_complaint || "—"}
+                      </p>
+                    </div>
+                    <div>
+                      <p className="font-semibold text-[#0D3B55]">Symptoms:</p>
+                      <p className="mt-0.5 whitespace-pre-wrap text-[#4C6B7A]">
+                        {detailsRow.symptoms || "None specified"}
+                      </p>
+                    </div>
+                    <div>
+                      <p className="font-semibold text-[#0D3B55]">
+                        Symptom Duration:
+                      </p>
+                      <p className="mt-0.5 text-[#4C6B7A]">
+                        {detailsRow.symptom_duration || "Not specified"}
+                      </p>
+                    </div>
+                    <div>
+                      <p className="font-semibold text-[#0D3B55]">
+                        Relevant Medical History (Booking Form):
+                      </p>
+                      <p className="mt-0.5 whitespace-pre-wrap text-[#4C6B7A]">
+                        {detailsRow.relevant_medical_history || "None specified"}
+                      </p>
+                    </div>
+                    <div className="grid grid-cols-1 gap-2 rounded-lg bg-[#F7FAFC] p-3 sm:grid-cols-3">
+                      <div>
+                        <p className="font-semibold text-[#0D3B55]">
+                          Profile Conditions:
+                        </p>
+                        <p className="mt-0.5 text-[#4C6B7A]">
+                          {base?.existing_medical_conditions || "—"}
+                        </p>
+                      </div>
+                      <div>
+                        <p className="font-semibold text-[#0D3B55]">
+                          Profile Allergies:
+                        </p>
+                        <p className="mt-0.5 text-[#4C6B7A]">
+                          {base?.allergies || "—"}
+                        </p>
+                      </div>
+                      <div>
+                        <p className="font-semibold text-[#0D3B55]">
+                          Profile Medications:
+                        </p>
+                        <p className="mt-0.5 text-[#4C6B7A]">
+                          {base?.current_medications || "—"}
+                        </p>
+                      </div>
+                    </div>
+
+                    {detailsRow.appointment_attachments &&
+                      detailsRow.appointment_attachments.length > 0 && (
+                        <div>
+                          <p className="mb-1 font-semibold text-[#0D3B55]">
+                            Medical Attachments:
+                          </p>
+                          <div className="flex flex-wrap gap-2">
+                            {detailsRow.appointment_attachments.map((att) => (
+                              <button
+                                key={att.id}
+                                type="button"
+                                onClick={() => handleOpenProof(att.file_path)}
+                                className="inline-flex items-center gap-1.5 rounded-lg border border-[#DCE7EC] bg-[#FAFDFE] px-2.5 py-1.5 text-[11px] font-semibold text-[#1D9A8E] hover:bg-[#E8F8F4]"
+                              >
+                                <FileText className="h-3.5 w-3.5" />
+                                <span>{att.file_name}</span>
+                              </button>
+                            ))}
+                          </div>
+                        </div>
+                      )}
+                  </div>
+                </div>
+
+                {/* Payment Details */}
+                <div className="rounded-xl border border-[#E2ECEE] bg-[#F8FBFD] p-4">
+                  <h4 className="mb-2 text-[11px] font-bold uppercase tracking-wider text-[#5A7684]">
+                    Payment Details
+                  </h4>
+                  <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                    <div>
+                      <span className="font-semibold text-[#5A7684]">Method:</span>{" "}
+                      <span className="text-[#0D3B55]">
+                        {detailsRow.payment_method_name || "—"}
+                      </span>
+                    </div>
+                    <div>
+                      <span className="font-semibold text-[#5A7684]">
+                        Reference #:
+                      </span>{" "}
+                      <span className="font-mono text-[#0D3B55]">
+                        {detailsRow.payment_reference_number || "—"}
+                      </span>
+                    </div>
+                    <div>
+                      <span className="font-semibold text-[#5A7684]">
+                        Total Amount:
+                      </span>{" "}
+                      <span className="font-bold text-[#0D3B55]">
+                        ₱{Number(detailsRow.total_amount).toLocaleString()}
+                      </span>
+                    </div>
+                    <div>
+                      <span className="font-semibold text-[#5A7684]">Status:</span>{" "}
+                      <span className="capitalize text-[#0D3B55]">
+                        {detailsRow.payment_status.replace(/_/g, " ")}
+                      </span>
+                    </div>
+                  </div>
+                  {detailsRow.payment_proof_url && (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        handleOpenProof(detailsRow.payment_proof_url!)
+                      }
+                      className="mt-2.5 inline-flex items-center gap-1 text-[11px] font-semibold text-[#1D9A8E] underline"
+                    >
+                      View Uploaded Payment Proof{" "}
+                      <ExternalLink className="h-3 w-3" />
+                    </button>
+                  )}
+                </div>
+              </div>
+
+              <div className="mt-5 flex justify-end gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    const target = detailsRow;
+                    setDetailsRow(null);
+                    openModal(target);
+                  }}
+                  className="rounded-xl bg-[#073B3A] px-4 py-2 font-semibold text-white hover:bg-[#0B5250]"
+                >
+                  Confirm / Assign
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setDetailsRow(null)}
+                  className="rounded-xl border border-[#DCE7EC] px-4 py-2 font-semibold text-[#4C6B7A]"
+                >
+                  Close
+                </button>
+              </div>
+            </div>
+          </div>
+        );
+      })()}
     </DashboardShell>
   );
 }

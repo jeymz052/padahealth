@@ -12,6 +12,7 @@ import {
   ExternalLink,
   FileText,
   Loader2,
+  Trash2,
   Upload,
   X,
 } from "lucide-react";
@@ -59,6 +60,7 @@ export default function SecretaryDocumentsView({
   );
   const [docCategory, setDocCategory] = useState("Prescription");
   const [uploading, setUploading] = useState(false);
+  const [deletingId, setDeletingId] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
 
   const filtered = useMemo(() => {
@@ -140,6 +142,39 @@ export default function SecretaryDocumentsView({
       setMessage(`${file.name} uploaded to ${appt.appointment_number}.`);
       e.target.value = "";
       router.refresh();
+    }
+  };
+
+  const handleDelete = async (att: StaffDocumentAttachment) => {
+    const confirmed = window.confirm(
+      `Delete "${att.file_name}"? This cannot be undone.`
+    );
+    if (!confirmed) return;
+
+    setDeletingId(att.id);
+    setMessage(null);
+    try {
+      const res = await fetch("/api/staff/documents/delete", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ attachmentId: att.id }),
+      });
+      const json = (await res.json().catch(() => ({}))) as {
+        error?: string;
+      };
+      if (!res.ok) {
+        setMessage(json.error ?? "Failed to delete document.");
+        setDeletingId(null);
+        return;
+      }
+
+      setAttachments((prev) => prev.filter((item) => item.id !== att.id));
+      setMessage(`${att.file_name} deleted.`);
+      router.refresh();
+    } catch {
+      setMessage("Failed to delete document.");
+    } finally {
+      setDeletingId(null);
     }
   };
 
@@ -308,6 +343,19 @@ export default function SecretaryDocumentsView({
                     >
                       <ExternalLink className="h-3.5 w-3.5 text-[#1D9A8E]" />
                       Open
+                    </button>
+                    <button
+                      type="button"
+                      disabled={deletingId === att.id}
+                      onClick={() => handleDelete(att)}
+                      className="inline-flex items-center gap-1 rounded-xl border border-red-200 bg-red-50/70 px-3 py-1.5 font-semibold text-red-700 transition hover:bg-red-100 disabled:opacity-60"
+                    >
+                      {deletingId === att.id ? (
+                        <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                      ) : (
+                        <Trash2 className="h-3.5 w-3.5" />
+                      )}
+                      Delete
                     </button>
                   </div>
                 </div>

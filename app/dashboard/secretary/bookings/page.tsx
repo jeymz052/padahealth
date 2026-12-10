@@ -37,6 +37,10 @@ async function SecretaryBookingsContent() {
         status,
         chief_complaint,
         symptoms,
+        symptom_duration,
+        relevant_medical_history,
+        consultation_fee,
+        medical_certificate_fee,
         total_amount,
         payment_status,
         payment_method_name,
@@ -49,7 +53,28 @@ async function SecretaryBookingsContent() {
         consultation_link,
         secretary_notes,
         created_at,
-        patient:profiles!appointments_patient_id_fkey(full_name, email, mobile_number),
+        patient:profiles!appointments_patient_id_fkey(
+          full_name,
+          email,
+          mobile_number,
+          patient_profile:patient_profiles(
+            date_of_birth,
+            sex,
+            complete_address,
+            emergency_contact_name,
+            emergency_contact_phone,
+            existing_medical_conditions,
+            allergies,
+            current_medications
+          )
+        ),
+        appointment_attachments(
+          id,
+          file_name,
+          file_path,
+          mime_type,
+          file_size_bytes
+        ),
         doctor:doctor_profiles!appointments_doctor_id_fkey(
           user_id,
           specialty,
