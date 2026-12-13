@@ -44,7 +44,6 @@ const DOCTORS = [
     fee: "₱400",
     image: "/images/doctors/doctor-1.png",
     bio: "Consult Dr. Sangalang about everyday health concerns, medical advice, and appropriate next steps following clinical assessment.",
-    facebookUrl: "https://web.facebook.com/profile.php?id=61566189075131",
   },
   {
     name: "Dr. Maricris Alfonso",
@@ -52,7 +51,6 @@ const DOCTORS = [
     fee: "₱400",
     image: "/images/doctors/doctor-4.png",
     bio: "Speak with Dr. Alfonso about your symptoms, general health questions, and follow-up needs through a convenient online consultation.",
-    facebookUrl: "https://web.facebook.com/profile.php?id=61595064144789",
   },
   {
     name: "Dr. Benjamin Chan",
@@ -60,7 +58,6 @@ const DOCTORS = [
     fee: "₱400",
     image: "/images/doctors/doctor-3.png",
     bio: "Discuss your health concerns with Dr. Chan and receive general medical guidance and appropriate next steps through an online consultation.",
-    facebookUrl: "https://web.facebook.com/profile.php?id=61595435041955",
   },
 ];
 
@@ -469,10 +466,12 @@ export default function LandingPage({
                   <span className="font-semibold text-[#0F2D4A]">
                     Online Consultation · Philippines
                   </span>
-                  <span className="font-bold text-[#006B5F]">24 Hours</span>
+                  <span className="font-bold text-[#006B5F]">
+                    As low as ₱400
+                  </span>
                 </div>
                 <p className="mt-1 text-[11px] text-[#61727A]">
-                  15-minute intervals · Book at least 1 hour in advance
+                  24 Hours · 15-minute intervals · Book at least 1 hour in advance
                 </p>
               </div>
 
@@ -515,11 +514,11 @@ export default function LandingPage({
               <ul className="mt-4 space-y-2 text-xs text-[#43474D]">
                 <li className="flex items-center gap-2">
                   <CheckCircle2 className="h-4 w-4 shrink-0 text-[#00A896]" />
-                  <span>Chat or Video consultation options</span>
+                  <span>Chat or Video consultations available</span>
                 </li>
                 <li className="flex items-center gap-2">
                   <CheckCircle2 className="h-4 w-4 shrink-0 text-[#00A896]" />
-                  <span>Digital prescription &amp; clinical notes saved</span>
+                  <span>Digital prescription &amp; Medical Certificates saved</span>
                 </li>
                 <li className="flex items-center gap-2">
                   <CheckCircle2 className="h-4 w-4 shrink-0 text-[#00A896]" />
@@ -573,11 +572,11 @@ export default function LandingPage({
               <div className="mt-5 space-y-1.5 border-t border-[#0F2D4A]/8 pt-4 text-xs text-[#43474D]">
                 <p className="flex items-center gap-2">
                   <MessageSquare className="h-3.5 w-3.5 text-[#00A896]" />
-                  Chat &amp; Video consultation modes
+                  Consult via Chat or Video
                 </p>
                 <p className="flex items-center gap-2">
                   <Video className="h-3.5 w-3.5 text-[#00A896]" />
-                  Upload lab results or symptom photos
+                  Upload your lab results and Medical History
                 </p>
               </div>
             </div>
@@ -599,11 +598,11 @@ export default function LandingPage({
               <div className="mt-5 space-y-1.5 border-t border-[#0F2D4A]/8 pt-4 text-xs text-[#43474D]">
                 <p className="flex items-center gap-2">
                   <BadgeCheck className="h-3.5 w-3.5 text-[#00A896]" />
-                  Issued after physician assessment
+                  Issued within 30 minutes after physician assessment
                 </p>
                 <p className="flex items-center gap-2">
                   <ShieldCheck className="h-3.5 w-3.5 text-[#00A896]" />
-                  Instant online verification portal
+                  Verifiable via our verification portal
                 </p>
               </div>
             </div>
@@ -758,19 +757,11 @@ export default function LandingPage({
                   </p>
                 </div>
 
-                <div className="mt-5 space-y-2 pt-3">
-                  <a
-                    href={doc.facebookUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="flex w-full items-center justify-center gap-1.5 rounded-lg bg-[#006B5F] py-2.5 text-xs font-semibold tracking-wide text-white uppercase transition hover:bg-[#005047]"
-                  >
-                    <span>Visit Facebook Page</span>
-                  </a>
+                <div className="mt-5 pt-3">
                   <button
                     type="button"
                     onClick={handleProceedToBooking}
-                    className="flex w-full items-center justify-center gap-1.5 rounded-lg border border-[#006B5F]/35 py-2 text-xs font-semibold text-[#006B5F] transition hover:bg-[#E6F4F1]"
+                    className="flex w-full items-center justify-center gap-1.5 rounded-lg bg-[#006B5F] py-2.5 text-xs font-semibold tracking-wide text-white uppercase transition hover:bg-[#005047]"
                   >
                     <span>Book Consultation</span>
                     <ArrowRight className="h-3.5 w-3.5" />
