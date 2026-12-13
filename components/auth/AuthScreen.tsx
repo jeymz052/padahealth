@@ -3,6 +3,7 @@
 import { useState } from "react";
 import Image from "next/image";
 import { createClient } from "@/lib/supabase/client";
+import { trackMetaEvent } from "@/lib/meta-pixel";
 import {
   Eye,
   EyeOff,
@@ -165,10 +166,12 @@ export default function AuthScreen({
             .eq("user_id", data.user.id);
         }
 
+        trackMetaEvent("CompleteRegistration");
         window.location.assign(nextPath);
         return;
       }
 
+      trackMetaEvent("CompleteRegistration");
       setSuccessMessage(
         "Account created! Please check your email to verify your address before signing in."
       );

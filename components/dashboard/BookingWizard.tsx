@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { triggerAppointmentNotification } from "@/lib/notifications/client";
+import { trackMetaEvent } from "@/lib/meta-pixel";
 import PaymentMethodLogo from "@/components/dashboard/PaymentMethodLogo";
 import {
   generate15MinSlots,
@@ -435,6 +436,7 @@ export default function BookingWizard({
       }
 
       const createdRow = inserted as unknown as AppointmentRow;
+      trackMetaEvent("Schedule");
       setConfirmedAppointment(createdRow);
       onSuccess(createdRow);
     } catch {
