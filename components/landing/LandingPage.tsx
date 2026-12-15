@@ -29,7 +29,9 @@ import {
   Menu,
   MessageSquare,
   Phone,
+  Send,
   ShieldCheck,
+  Smartphone,
   Sparkles,
   Star,
   Stethoscope,
@@ -59,6 +61,20 @@ const DOCTORS = [
     image: "/images/doctors/doctor-3.png",
     bio: "Discuss your health concerns with Dr. Chan and receive general medical guidance and appropriate next steps through an online consultation.",
   },
+  {
+    name: "Dr. Mike Mangulabnan",
+    specialty: "General Practitioner",
+    fee: "₱400",
+    image: "/images/drmike.png",
+    bio: "Consult Dr. Mangulabnan for primary care concerns, symptom evaluation, and practical medical guidance through an online consultation.",
+  },
+  {
+    name: "Dr. Hilary Cabatana",
+    specialty: "General Practitioner",
+    fee: "₱400",
+    image: "/images/drhilary.png",
+    bio: "Speak with Dr. Cabatana about everyday health concerns, preventive care, and personalized follow-up guidance online.",
+  },
 ];
 
 const LOCATIONS = [
@@ -79,8 +95,8 @@ const LOCATIONS = [
   },
   {
     category: "Pampanga",
-    name: "CMC Angeles",
-    address: "Angeles, Pampanga",
+    name: "PADA Pharmacy & Clinic",
+    address: "Mexico, Pampanga",
   },
   {
     category: "Pampanga",
@@ -203,6 +219,59 @@ export default function LandingPage({
       available.some((s) => s.value === prev) ? prev : (available[0]?.value ?? "")
     );
   }, [selectedDate]);
+
+  // Contact Us form state
+  const [contactName, setContactName] = useState("");
+  const [contactEmail, setContactEmail] = useState("");
+  const [contactPhone, setContactPhone] = useState("");
+  const [contactMessage, setContactMessage] = useState("");
+  const [contactSending, setContactSending] = useState(false);
+  const [contactStatus, setContactStatus] = useState<{
+    type: "success" | "error";
+    text: string;
+  } | null>(null);
+
+  const handleContactSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (contactSending) return;
+    setContactSending(true);
+    setContactStatus(null);
+    try {
+      const res = await fetch("/api/contact", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          name: contactName,
+          email: contactEmail,
+          phone: contactPhone,
+          message: contactMessage,
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setContactStatus({
+          type: "error",
+          text: data.error || "Failed to send message. Please try again.",
+        });
+        return;
+      }
+      setContactStatus({
+        type: "success",
+        text: "Thank you! Your message has been sent to support@padahealth.ph.",
+      });
+      setContactName("");
+      setContactEmail("");
+      setContactPhone("");
+      setContactMessage("");
+    } catch {
+      setContactStatus({
+        type: "error",
+        text: "Network error. Please try again or email support@padahealth.ph.",
+      });
+    } finally {
+      setContactSending(false);
+    }
+  };
 
   // Medical Certificate Verification state
   const [certNumber, setCertNumber] = useState("");
@@ -708,25 +777,17 @@ export default function LandingPage({
       {/* ================= 5. MEET OUR DOCTORS ================= */}
       <section id="doctors" className="bg-[#F3FAFF] py-16 lg:py-20">
         <ScrollReveal className="mx-auto max-w-[1200px] px-5 lg:px-8">
-          <div className="flex flex-wrap items-end justify-between gap-4">
-            <div>
-              <span className="text-[11px] font-bold tracking-widest text-[#008B8B] uppercase">
-                Medical Team
-              </span>
-              <h2 className="mt-2 font-[family-name:var(--font-space-grotesk)] text-3xl font-semibold tracking-tight text-[#0F2D4A] sm:text-4xl">
-                Meet our doctors.
-              </h2>
-              <p className="mt-2 text-sm text-[#61727A]">
-                PRC-licensed physicians ready for online and clinic
-                consultations.
-              </p>
-            </div>
-            <Link
-              href="/auth"
-              className="text-xs font-semibold text-[#006B5F] hover:underline"
-            >
-              View all schedules in portal →
-            </Link>
+          <div>
+            <span className="text-[11px] font-bold tracking-widest text-[#008B8B] uppercase">
+              Medical Team
+            </span>
+            <h2 className="mt-2 font-[family-name:var(--font-space-grotesk)] text-3xl font-semibold tracking-tight text-[#0F2D4A] sm:text-4xl">
+              Meet our doctors.
+            </h2>
+            <p className="mt-2 text-sm text-[#61727A]">
+              PRC-licensed physicians ready for online and clinic
+              consultations.
+            </p>
           </div>
 
           <div className="mt-9 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
@@ -1014,7 +1075,7 @@ export default function LandingPage({
 
           <div className="mt-6">
             <a
-              href="https://web.facebook.com/profile.php?id=61566189075131"
+              href="https://www.facebook.com/profile.php?id=61594163729655&sk=reviews"
               target="_blank"
               rel="noopener noreferrer"
               className="inline-flex items-center gap-1.5 text-xs font-bold tracking-wider text-[#008B8B] uppercase hover:underline"
@@ -1086,7 +1147,273 @@ export default function LandingPage({
         </ScrollReveal>
       </section>
 
-      {/* ================= 10. DARK NAVY BOTTOM CTA ================= */}
+      {/* ================= 10. ACCEPTED PAYMENT METHODS ================= */}
+      <section className="border-t border-[#0F2D4A]/6 bg-[#F3FAFF] py-14">
+        <ScrollReveal className="mx-auto max-w-[1100px] px-5 lg:px-8">
+          <div className="text-center">
+            <span className="text-[11px] font-bold tracking-widest text-[#008B8B] uppercase">
+              Convenient &amp; Secure Payments
+            </span>
+            <h2 className="mt-2 font-[family-name:var(--font-space-grotesk)] text-2xl font-semibold tracking-tight text-[#0F2D4A] sm:text-3xl">
+              Accepted Payment Methods
+            </h2>
+            <p className="mx-auto mt-2 max-w-xl text-sm text-[#61727A]">
+              Pay smoothly for your online consultations and medical certificates
+              using your preferred Philippine banking or e-wallet option.
+            </p>
+          </div>
+
+          <div className="mt-8 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            <div className="flex items-center gap-3.5 rounded-2xl border border-[#0F2D4A]/10 bg-white p-4 shadow-[0_4px_16px_-2px_rgba(11,59,83,0.06)] transition hover:-translate-y-0.5 hover:shadow-[0_10px_24px_-4px_rgba(15,45,74,0.1)]">
+              <div className="flex h-12 w-16 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-[#E2ECEF] bg-white p-1.5">
+                <Image
+                  src="/images/payments/direct-banking.jpg"
+                  alt="PESONet and InstaPay Direct Banking"
+                  width={60}
+                  height={40}
+                  className="h-full w-full object-contain"
+                />
+              </div>
+              <div>
+                <p className="text-sm font-bold text-[#0F2D4A]">
+                  Direct Banking
+                </p>
+                <p className="text-xs text-[#61727A]">
+                  InstaPay &amp; PESONet transfer
+                </p>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-3.5 rounded-2xl border border-[#0F2D4A]/10 bg-white p-4 shadow-[0_4px_16px_-2px_rgba(11,59,83,0.06)] transition hover:-translate-y-0.5 hover:shadow-[0_10px_24px_-4px_rgba(15,45,74,0.1)]">
+              <div className="flex h-12 w-16 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-[#E2ECEF] bg-white p-1.5">
+                <Image
+                  src="/images/payments/gcash.png"
+                  alt="GCash"
+                  width={56}
+                  height={36}
+                  className="h-full w-full object-contain"
+                />
+              </div>
+              <div>
+                <p className="text-sm font-bold text-[#0F2D4A]">GCash</p>
+                <p className="text-xs text-[#61727A]">
+                  Fast mobile e-wallet payment
+                </p>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-3.5 rounded-2xl border border-[#0F2D4A]/10 bg-white p-4 shadow-[0_4px_16px_-2px_rgba(11,59,83,0.06)] transition hover:-translate-y-0.5 hover:shadow-[0_10px_24px_-4px_rgba(15,45,74,0.1)]">
+              <div className="flex h-12 w-16 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-[#D4F6FB] bg-[#00F0FF]">
+                <Image
+                  src="/images/payments/gotyme.png"
+                  alt="GoTyme Bank"
+                  width={60}
+                  height={40}
+                  className="h-full w-full object-cover"
+                />
+              </div>
+              <div>
+                <p className="text-sm font-bold text-[#0F2D4A]">GoTyme Bank</p>
+                <p className="text-xs text-[#61727A]">
+                  Instant GoTyme transfer
+                </p>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-3.5 rounded-2xl border border-[#0F2D4A]/10 bg-white p-4 shadow-[0_4px_16px_-2px_rgba(11,59,83,0.06)] transition hover:-translate-y-0.5 hover:shadow-[0_10px_24px_-4px_rgba(15,45,74,0.1)]">
+              <div className="flex h-12 w-16 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-[#E2ECEF] bg-white p-1">
+                <Image
+                  src="/images/payments/cards.png"
+                  alt="Credit and Debit Cards"
+                  width={56}
+                  height={36}
+                  className="h-full w-full object-contain"
+                />
+              </div>
+              <div>
+                <p className="text-sm font-bold text-[#0F2D4A]">
+                  Credit / Debit Cards
+                </p>
+                <p className="text-xs text-[#61727A]">
+                  Visa &amp; Mastercard accepted
+                </p>
+              </div>
+            </div>
+          </div>
+        </ScrollReveal>
+      </section>
+
+      {/* ================= 11. CONTACT US ================= */}
+      <section
+        id="contact"
+        className="border-t border-[#0F2D4A]/6 bg-white py-16 lg:py-20"
+      >
+        <ScrollReveal className="mx-auto max-w-[1000px] px-5 lg:px-8">
+          <div className="grid grid-cols-1 gap-8 lg:grid-cols-5">
+            <div className="lg:col-span-2">
+              <span className="text-[11px] font-bold tracking-widest text-[#008B8B] uppercase">
+                Get in Touch
+              </span>
+              <h2 className="mt-2 font-[family-name:var(--font-space-grotesk)] text-3xl font-semibold tracking-tight text-[#0F2D4A]">
+                Contact Us
+              </h2>
+              <p className="mt-3 text-sm leading-relaxed text-[#61727A]">
+                Have questions about booking, payments, or medical certificates?
+                Send us a message and our support team will reply promptly.
+              </p>
+
+              <div className="mt-6 space-y-3 text-xs text-[#43474d]">
+                <a
+                  href="mailto:support@padahealth.ph"
+                  className="flex items-center gap-2.5 font-semibold text-[#0F2D4A] hover:text-[#006B5F]"
+                >
+                  <span className="flex h-8 w-8 items-center justify-center overflow-hidden rounded-lg border border-[#DCE7EC] bg-white p-1">
+                    <Image
+                      src="/images/socials/gmail.jpg"
+                      alt="Email"
+                      width={24}
+                      height={24}
+                      className="h-5 w-5 object-contain"
+                    />
+                  </span>
+                  <span>support@padahealth.ph</span>
+                </a>
+                <a
+                  href="https://www.facebook.com/profile.php?id=61594163729655"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="flex items-center gap-2.5 font-semibold text-[#0F2D4A] hover:text-[#006B5F]"
+                >
+                  <span className="flex h-8 w-8 items-center justify-center overflow-hidden rounded-lg border border-[#DCE7EC] bg-white p-1">
+                    <Image
+                      src="/images/socials/facebook.png"
+                      alt="Facebook"
+                      width={24}
+                      height={24}
+                      className="h-5 w-5 rounded-full object-cover"
+                    />
+                  </span>
+                  <span>PADA Health on Facebook</span>
+                </a>
+                <a
+                  href="https://www.instagram.com/mainpadahealth/"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="flex items-center gap-2.5 font-semibold text-[#0F2D4A] hover:text-[#006B5F]"
+                >
+                  <span className="flex h-8 w-8 items-center justify-center overflow-hidden rounded-lg border border-[#DCE7EC] bg-white p-1">
+                    <Image
+                      src="/images/socials/instagram.jpg"
+                      alt="Instagram"
+                      width={24}
+                      height={24}
+                      className="h-5 w-5 rounded-xs object-cover"
+                    />
+                  </span>
+                  <span>@mainpadahealth on Instagram</span>
+                </a>
+                <div className="flex items-center gap-2.5">
+                  <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#E5F6FF] text-[#0F2D4A]">
+                    <Smartphone className="h-4 w-4" />
+                  </span>
+                  <span>24/7 Patient Care &amp; Clinic Support</span>
+                </div>
+              </div>
+            </div>
+
+            <form
+              onSubmit={handleContactSubmit}
+              className="lg:col-span-3 rounded-2xl border border-[#0F2D4A]/10 bg-[#F8FBFD] p-6 shadow-xs space-y-4"
+            >
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <div>
+                  <label className="mb-1.5 block text-xs font-semibold text-[#0F2D4A]">
+                    Full Name
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={contactName}
+                    onChange={(e) => setContactName(e.target.value)}
+                    placeholder="Juan Dela Cruz"
+                    className="w-full rounded-xl border border-[#DCE7EC] bg-white px-3.5 py-2.5 text-sm text-[#0F2D4A] placeholder-[#8AA0AC] focus:border-[#006B5F] focus:outline-none"
+                  />
+                </div>
+                <div>
+                  <label className="mb-1.5 block text-xs font-semibold text-[#0F2D4A]">
+                    Email Address
+                  </label>
+                  <input
+                    type="email"
+                    required
+                    value={contactEmail}
+                    onChange={(e) => setContactEmail(e.target.value)}
+                    placeholder="you@example.com"
+                    className="w-full rounded-xl border border-[#DCE7EC] bg-white px-3.5 py-2.5 text-sm text-[#0F2D4A] placeholder-[#8AA0AC] focus:border-[#006B5F] focus:outline-none"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="mb-1.5 block text-xs font-semibold text-[#0F2D4A]">
+                  Phone Number
+                </label>
+                <input
+                  type="tel"
+                  required
+                  value={contactPhone}
+                  onChange={(e) => setContactPhone(e.target.value)}
+                  placeholder="09XX XXX XXXX"
+                  className="w-full rounded-xl border border-[#DCE7EC] bg-white px-3.5 py-2.5 text-sm text-[#0F2D4A] placeholder-[#8AA0AC] focus:border-[#006B5F] focus:outline-none"
+                />
+              </div>
+
+              <div>
+                <label className="mb-1.5 block text-xs font-semibold text-[#0F2D4A]">
+                  Message
+                </label>
+                <textarea
+                  rows={4}
+                  required
+                  value={contactMessage}
+                  onChange={(e) => setContactMessage(e.target.value)}
+                  placeholder="How can we help you?"
+                  className="w-full resize-none rounded-xl border border-[#DCE7EC] bg-white px-3.5 py-2.5 text-sm text-[#0F2D4A] placeholder-[#8AA0AC] focus:border-[#006B5F] focus:outline-none"
+                />
+              </div>
+
+              {contactStatus && (
+                <div
+                  className={`rounded-xl px-4 py-2.5 text-xs font-semibold ${
+                    contactStatus.type === "success"
+                      ? "border border-emerald-200 bg-emerald-50 text-emerald-800"
+                      : "border border-red-200 bg-red-50 text-red-700"
+                  }`}
+                >
+                  {contactStatus.text}
+                </div>
+              )}
+
+              <button
+                type="submit"
+                disabled={contactSending}
+                className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#006B5F] px-6 py-3 text-sm font-semibold text-white transition hover:bg-[#005047] disabled:opacity-60 sm:w-auto"
+              >
+                {contactSending ? (
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                ) : (
+                  <Send className="h-4 w-4" />
+                )}
+                <span>
+                  {contactSending ? "Sending..." : "Send Message"}
+                </span>
+              </button>
+            </form>
+          </div>
+        </ScrollReveal>
+      </section>
+
+      {/* ================= 12. DARK NAVY BOTTOM CTA ================= */}
       <section className="bg-[#F3FAFF] py-14">
         <ScrollReveal className="mx-auto max-w-[1000px] px-5 lg:px-8">
           <div className="rounded-3xl bg-gradient-to-br from-[#0F2D4A] via-[#002B49] to-[#00322C] px-6 py-12 text-center text-white shadow-[0_20px_40px_-8px_rgba(11,59,83,0.28)] sm:px-12">
@@ -1175,12 +1502,27 @@ export default function LandingPage({
                   Verify Medical Certificate
                 </a>
               </li>
+              <li>
+                <a href="#contact" className="hover:text-[#006B5F]">
+                  Contact Us
+                </a>
+              </li>
+              <li>
+                <Link href="/privacy" className="hover:text-[#006B5F]">
+                  Privacy Policy
+                </Link>
+              </li>
+              <li>
+                <Link href="/terms" className="hover:text-[#006B5F]">
+                  Terms &amp; Conditions
+                </Link>
+              </li>
             </ul>
           </div>
 
           <div>
             <h4 className="text-xs font-bold tracking-wider text-[#0F2D4A] uppercase">
-              Care &amp; Hours
+              Care &amp; Socials
             </h4>
             <ul className="mt-3 space-y-2 text-xs text-[#61727A]">
               <li className="flex items-start gap-2">
@@ -1192,15 +1534,172 @@ export default function LandingPage({
                 <span>Open 24 Hours</span>
               </li>
               <li className="flex items-center gap-2">
-                <Phone className="h-3.5 w-3.5 shrink-0 text-[#006B5F]" />
-                <span>Online &amp; Clinic Support</span>
+                <Image
+                  src="/images/socials/gmail.jpg"
+                  alt="Gmail"
+                  width={16}
+                  height={16}
+                  className="h-4 w-4 shrink-0 rounded-xs object-contain"
+                />
+                <a
+                  href="mailto:support@padahealth.ph"
+                  className="hover:text-[#006B5F]"
+                >
+                  support@padahealth.ph
+                </a>
+              </li>
+              <li className="pt-1.5">
+                <div className="flex flex-wrap items-center gap-2">
+                  <a
+                    href="https://www.facebook.com/profile.php?id=61594163729655"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label="PADA Health Facebook"
+                    className="inline-flex items-center gap-2 rounded-xl border border-[#0F2D4A]/12 bg-[#F8FBFD] px-3 py-1.5 text-xs font-semibold text-[#0F2D4A] transition hover:border-[#006B5F] hover:bg-white hover:text-[#006B5F]"
+                  >
+                    <Image
+                      src="/images/socials/facebook.png"
+                      alt="Facebook"
+                      width={18}
+                      height={18}
+                      className="h-4.5 w-4.5 rounded-full object-cover"
+                    />
+                    <span>Facebook</span>
+                  </a>
+                  <a
+                    href="https://www.instagram.com/mainpadahealth/"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label="PADA Health Instagram"
+                    className="inline-flex items-center gap-2 rounded-xl border border-[#0F2D4A]/12 bg-[#F8FBFD] px-3 py-1.5 text-xs font-semibold text-[#0F2D4A] transition hover:border-[#006B5F] hover:bg-white hover:text-[#006B5F]"
+                  >
+                    <Image
+                      src="/images/socials/instagram.jpg"
+                      alt="Instagram"
+                      width={18}
+                      height={18}
+                      className="h-4.5 w-4.5 rounded-sm object-cover"
+                    />
+                    <span>Instagram</span>
+                  </a>
+                  <a
+                    href="mailto:support@padahealth.ph"
+                    aria-label="Email PADA Health"
+                    className="inline-flex items-center gap-2 rounded-xl border border-[#0F2D4A]/12 bg-[#F8FBFD] px-3 py-1.5 text-xs font-semibold text-[#0F2D4A] transition hover:border-[#006B5F] hover:bg-white hover:text-[#006B5F]"
+                  >
+                    <Image
+                      src="/images/socials/gmail.jpg"
+                      alt="Gmail"
+                      width={18}
+                      height={18}
+                      className="h-4.5 w-4.5 rounded-xs object-contain"
+                    />
+                    <span>Email Us</span>
+                  </a>
+                </div>
               </li>
             </ul>
           </div>
         </div>
 
-        <div className="mx-auto mt-10 max-w-[1200px] border-t border-[#0F2D4A]/8 px-5 pt-6 text-center text-[11px] text-[#61727A] lg:px-8">
-          © 2026 PADA Health. All rights reserved.
+        {/* Accepted Payments Strip in Footer */}
+        <div className="mx-auto mt-10 max-w-[1200px] px-5 lg:px-8">
+          <div className="flex flex-col items-center justify-between gap-4 rounded-2xl border border-[#0F2D4A]/8 bg-[#F8FBFD] px-5 py-4 sm:flex-row">
+            <div>
+              <p className="text-[11px] font-bold tracking-wider text-[#0F2D4A] uppercase">
+                Accepted Payment Methods
+              </p>
+              <p className="text-xs text-[#61727A]">
+                Direct Banking (InstaPay / PESONet), GCash, GoTyme Bank &amp; Cards
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center justify-center gap-2.5">
+              <div className="flex h-9 items-center gap-1.5 rounded-xl border border-[#DCE7EC] bg-white px-2.5 shadow-2xs">
+                <Image
+                  src="/images/payments/direct-banking.jpg"
+                  alt="PESONet and InstaPay"
+                  width={56}
+                  height={24}
+                  className="h-6 w-auto object-contain"
+                />
+              </div>
+              <div className="flex h-9 items-center gap-1.5 rounded-xl border border-[#DCE7EC] bg-white px-2.5 shadow-2xs">
+                <Image
+                  src="/images/payments/gcash.png"
+                  alt="GCash"
+                  width={24}
+                  height={24}
+                  className="h-5.5 w-5.5 object-contain"
+                />
+                <span className="text-[11px] font-bold text-[#0F2D4A]">
+                  GCash
+                </span>
+              </div>
+              <div className="flex h-9 items-center gap-1.5 rounded-xl border border-[#DCE7EC] bg-[#00F0FF] px-2.5 shadow-2xs">
+                <Image
+                  src="/images/payments/gotyme.png"
+                  alt="GoTyme Bank"
+                  width={48}
+                  height={24}
+                  className="h-6 w-auto object-contain"
+                />
+              </div>
+              <div className="flex h-9 items-center gap-1.5 rounded-xl border border-[#DCE7EC] bg-white px-2.5 shadow-2xs">
+                <Image
+                  src="/images/payments/cards.png"
+                  alt="Credit / Debit Cards"
+                  width={32}
+                  height={24}
+                  className="h-5.5 w-auto object-contain"
+                />
+                <span className="text-[11px] font-bold text-[#0F2D4A]">
+                  Cards
+                </span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div className="mx-auto mt-6 flex max-w-[1200px] flex-col items-center justify-between gap-3 border-t border-[#0F2D4A]/8 px-5 pt-6 text-[11px] text-[#61727A] sm:flex-row lg:px-8">
+          <span>© 2026 PADA Health. All rights reserved.</span>
+          <div className="flex items-center gap-4">
+            <Link href="/privacy" className="hover:text-[#006B5F]">
+              Privacy Policy
+            </Link>
+            <Link href="/terms" className="hover:text-[#006B5F]">
+              Terms &amp; Conditions
+            </Link>
+            <a
+              href="https://www.facebook.com/profile.php?id=61594163729655"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1.5 hover:text-[#006B5F]"
+            >
+              <Image
+                src="/images/socials/facebook.png"
+                alt="Facebook"
+                width={14}
+                height={14}
+                className="h-3.5 w-3.5 rounded-full object-cover"
+              />
+              <span>Facebook</span>
+            </a>
+            <a
+              href="https://www.instagram.com/mainpadahealth/"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1.5 hover:text-[#006B5F]"
+            >
+              <Image
+                src="/images/socials/instagram.jpg"
+                alt="Instagram"
+                width={14}
+                height={14}
+                className="h-3.5 w-3.5 rounded-xs object-cover"
+              />
+              <span>Instagram</span>
+            </a>
+          </div>
         </div>
       </footer>
 

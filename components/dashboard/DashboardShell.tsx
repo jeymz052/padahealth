@@ -6,6 +6,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import type { DashboardProfile, UserRole } from "@/lib/types/dashboard";
+import FloatingMessengerWidget from "@/components/messenger/FloatingMessengerWidget";
 import {
   LayoutDashboard,
   CalendarPlus,
@@ -52,6 +53,7 @@ const ROLE_NAV_ITEMS: Record<UserRole, NavItem[]> = {
     { label: "Dashboard", href: "/dashboard/patient", icon: LayoutDashboard },
     { label: "Book Consultation", href: "/dashboard/patient/book", icon: CalendarPlus },
     { label: "Appointments", href: "/dashboard/patient/appointments", icon: CalendarDays },
+    { label: "Messages", href: "/dashboard/messages", icon: MessageSquare },
     { label: "Medical Records", href: "/dashboard/patient/records", icon: FileText },
     { label: "Profile Settings", href: "/dashboard/patient/profile", icon: Settings },
   ],
@@ -66,6 +68,7 @@ const ROLE_NAV_ITEMS: Record<UserRole, NavItem[]> = {
     { label: "Dashboard", href: "/dashboard/secretary", icon: LayoutDashboard },
     { label: "All Bookings", href: "/dashboard/secretary/bookings", icon: CalendarDays },
     { label: "Patients", href: "/dashboard/secretary/patients", icon: Users },
+    { label: "Messages", href: "/dashboard/messages", icon: MessageSquare },
     { label: "Inquiries", href: "/dashboard/secretary/inquiries", icon: MessageSquare },
     { label: "Documents", href: "/dashboard/secretary/documents", icon: FileText },
     { label: "Profile Settings", href: "/dashboard/secretary/profile", icon: Settings },
@@ -74,6 +77,7 @@ const ROLE_NAV_ITEMS: Record<UserRole, NavItem[]> = {
     { label: "Dashboard", href: "/dashboard/admin", icon: LayoutDashboard },
     { label: "Appointments", href: "/dashboard/admin/appointments", icon: CalendarDays },
     { label: "Doctors & Staff", href: "/dashboard/admin/staff", icon: Users },
+    { label: "Messages", href: "/dashboard/messages", icon: MessageSquare },
     { label: "Revenue Reports", href: "/dashboard/admin/reports", icon: BarChart3 },
     { label: "Activity Logs", href: "/dashboard/admin/activity", icon: Activity },
     { label: "Pricing & Settings", href: "/dashboard/admin/settings", icon: Settings },
@@ -124,6 +128,7 @@ export default function DashboardShell({
   const [notifications, setNotifications] = useState<NotificationItem[]>([]);
   const [loadingNotifs, setLoadingNotifs] = useState(false);
   const [unreadCount, setUnreadCount] = useState(unreadNotifications);
+  const [unreadMessages, setUnreadMessages] = useState(0);
   const userMenuRef = useRef<HTMLDivElement>(null);
   const notifRef = useRef<HTMLDivElement>(null);
   const dateRef = useRef<HTMLDivElement>(null);
@@ -358,7 +363,12 @@ export default function DashboardShell({
                   }`}
               >
                 <Icon className="h-4 w-4 shrink-0" />
-                <span>{item.label}</span>
+                <span className="flex-1">{item.label}</span>
+                {item.href === "/dashboard/messages" && unreadMessages > 0 && (
+                  <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-emerald-400 px-1.5 text-[10px] font-bold text-[#073B3A]">
+                    {unreadMessages > 9 ? "9+" : unreadMessages}
+                  </span>
+                )}
               </Link>
             );
           })}
@@ -719,6 +729,11 @@ export default function DashboardShell({
         {/* Page Body */}
         <main className="flex-1 p-4 sm:p-6">{children}</main>
       </div>
+
+      <FloatingMessengerWidget
+        profile={profile}
+        onUnreadCountChange={setUnreadMessages}
+      />
     </div>
   );
 }

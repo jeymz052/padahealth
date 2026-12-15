@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import Image from "next/image";
+import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
 import { trackMetaEvent } from "@/lib/meta-pixel";
 import {
@@ -166,12 +167,24 @@ export default function AuthScreen({
             .eq("user_id", data.user.id);
         }
 
-        trackMetaEvent("CompleteRegistration");
+        trackMetaEvent("CompleteRegistration", {
+          userData: {
+            email: email.trim(),
+            phone: mobileNumber.trim(),
+            fullName: fullName.trim(),
+          },
+        });
         window.location.assign(nextPath);
         return;
       }
 
-      trackMetaEvent("CompleteRegistration");
+      trackMetaEvent("CompleteRegistration", {
+        userData: {
+          email: email.trim(),
+          phone: mobileNumber.trim(),
+          fullName: fullName.trim(),
+        },
+      });
       setSuccessMessage(
         "Account created! Please check your email to verify your address before signing in."
       );
@@ -456,6 +469,33 @@ export default function AuthScreen({
                 className="w-full rounded-md border border-white/70 bg-white/85 px-3.5 py-2 text-sm text-[#0D3B55] outline-none transition placeholder:text-[#6B8794] focus:border-[#1D9A8E] focus:bg-white focus:ring-2 focus:ring-[#1D9A8E]/20"
               />
 
+              <label className="flex items-start gap-2 rounded-md bg-white/60 px-2.5 py-2 text-[11px] leading-snug text-[#163A4D]">
+                <input
+                  type="checkbox"
+                  required
+                  className="mt-0.5 h-3.5 w-3.5 shrink-0 accent-[#0D3B55]"
+                />
+                <span>
+                  I agree to the{" "}
+                  <Link
+                    href="/terms"
+                    target="_blank"
+                    className="font-semibold text-[#0D3B55] underline hover:text-[#1D9A8E]"
+                  >
+                    Terms &amp; Conditions
+                  </Link>{" "}
+                  and{" "}
+                  <Link
+                    href="/privacy"
+                    target="_blank"
+                    className="font-semibold text-[#0D3B55] underline hover:text-[#1D9A8E]"
+                  >
+                    Privacy Policy
+                  </Link>
+                  .
+                </span>
+              </label>
+
               <div className="grid grid-cols-3 gap-2">
                 <button
                   type="button"
@@ -518,7 +558,27 @@ export default function AuthScreen({
             <span>Continue with Google</span>
           </button>
 
-          <p className="mt-3 text-center text-[11px] text-[#4F6D7A]">
+          <p className="mt-3 text-center text-[11px] leading-relaxed text-[#4F6D7A]">
+            By continuing, you agree to our{" "}
+            <Link
+              href="/terms"
+              target="_blank"
+              className="font-semibold text-[#0D3B55] underline hover:text-[#1D9A8E]"
+            >
+              Terms &amp; Conditions
+            </Link>{" "}
+            and{" "}
+            <Link
+              href="/privacy"
+              target="_blank"
+              className="font-semibold text-[#0D3B55] underline hover:text-[#1D9A8E]"
+            >
+              Privacy Policy
+            </Link>
+            .
+          </p>
+
+          <p className="mt-1.5 text-center text-[11px] text-[#4F6D7A]">
             Online Consultation · Philippines · Open 24 Hours
           </p>
         </div>

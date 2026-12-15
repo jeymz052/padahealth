@@ -1,21 +1,31 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 import Script from "next/script";
-import { META_PIXEL_ID, trackPageView } from "@/lib/meta-pixel";
+import {
+  META_PIXEL_ID,
+  generateMetaEventId,
+  sendCapiFromBrowser,
+  trackPageView,
+} from "@/lib/meta-pixel";
 
 export default function MetaPixel() {
   const pathname = usePathname();
   const isFirstRender = useRef(true);
+  const [initialEventId] = useState(generateMetaEventId);
 
   useEffect(() => {
     if (isFirstRender.current) {
       isFirstRender.current = false;
+      sendCapiFromBrowser({
+        eventName: "PageView",
+        eventId: initialEventId,
+      });
       return;
     }
     trackPageView();
-  }, [pathname]);
+  }, [pathname, initialEventId]);
 
   if (!META_PIXEL_ID) {
     return null;
@@ -37,7 +47,7 @@ export default function MetaPixel() {
             s.parentNode.insertBefore(t,s)}(window,document,'script',
             'https://connect.facebook.net/en_US/fbevents.js');
             fbq('init', '${META_PIXEL_ID}');
-            fbq('track', 'PageView');
+            fbq('track', 'PageView', {}, { eventID: '${initialEventId}' });
           `,
         }}
       />

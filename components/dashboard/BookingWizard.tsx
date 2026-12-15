@@ -436,7 +436,11 @@ export default function BookingWizard({
       }
 
       const createdRow = inserted as unknown as AppointmentRow;
-      trackMetaEvent("Schedule");
+      trackMetaEvent("Schedule", {
+        params: {
+          content_name: consultationType,
+        },
+      });
       setConfirmedAppointment(createdRow);
       onSuccess(createdRow);
     } catch {
