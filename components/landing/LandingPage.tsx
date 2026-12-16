@@ -68,6 +68,7 @@ const DOCTORS = [
     specialty: "General Practitioner",
     fee: "₱400",
     image: "/images/drhilary.png",
+    imageClass: "object-top scale-[1.9] origin-top",
     bio: "Consult Dr. Mangulabnan for primary care concerns, symptom evaluation, and practical medical guidance through an online consultation.",
   },
   {
@@ -75,6 +76,7 @@ const DOCTORS = [
     specialty: "General Practitioner",
     fee: "₱400",
     image: "/images/drmike.png",
+    imageClass: "object-[46%_22%] scale-[2.1] origin-[46%_22%]",
     bio: "Speak with Dr. Cabatana about everyday health concerns, preventive care, and personalized follow-up guidance online.",
   },
 ];
@@ -496,13 +498,16 @@ export default function LandingPage({
             <div className="rounded-2xl border border-[#0F2D4A]/10 bg-white p-6 shadow-[0_14px_36px_-6px_rgba(11,59,83,0.12)]">
               <div className="flex items-center justify-between gap-2 border-b border-[#0F2D4A]/8 pb-4">
                 <div className="flex items-center gap-3">
-                  <Image
-                    src={activeDoctor.image}
-                    alt={activeDoctor.name}
-                    width={48}
-                    height={48}
-                    className="h-12 w-12 rounded-full object-cover ring-2 ring-[#00A896]/40 transition-all duration-300"
-                  />
+                  <div className="h-12 w-12 shrink-0 overflow-hidden rounded-full bg-[#F3FAFF] ring-2 ring-[#00A896]/40">
+                    <Image
+                      src={activeDoctor.image}
+                      alt={activeDoctor.name}
+                      width={240}
+                      height={240}
+                      unoptimized
+                      className={`h-full w-full object-cover transition-all duration-300 ${activeDoctor.imageClass ?? ""}`}
+                    />
+                  </div>
                   <div>
                     <p className="text-sm font-bold text-[#0F2D4A]">
                       Next Available Doctor
@@ -931,13 +936,16 @@ export default function LandingPage({
               >
                 <div>
                   <div className="flex items-center">
-                    <Image
-                      src={doc.image}
-                      alt={doc.name}
-                      width={72}
-                      height={72}
-                      className="h-18 w-18 rounded-full object-cover ring-2 ring-[#00A896]/35"
-                    />
+                    <div className="h-18 w-18 overflow-hidden rounded-full bg-[#F3FAFF] ring-2 ring-[#00A896]/35">
+                      <Image
+                        src={doc.image}
+                        alt={doc.name}
+                        width={240}
+                        height={240}
+                        unoptimized
+                        className={`h-full w-full object-cover ${doc.imageClass ?? ""}`}
+                      />
+                    </div>
                   </div>
 
                   <span className="mt-4 inline-block rounded-full bg-[#F3F7F6] px-2.5 py-0.5 text-[11px] font-bold text-[#0F2D4A]">
