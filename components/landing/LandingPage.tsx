@@ -21,6 +21,8 @@ import {
   Calendar,
   CheckCircle2,
   ChevronDown,
+  ChevronLeft,
+  ChevronRight,
   Clock,
   FileBadge2,
   HeartHandshake,
@@ -65,14 +67,14 @@ const DOCTORS = [
     name: "Dr. Mike Mangulabnan",
     specialty: "General Practitioner",
     fee: "₱400",
-    image: "/images/drmike.png",
+    image: "/images/drhilary.png",
     bio: "Consult Dr. Mangulabnan for primary care concerns, symptom evaluation, and practical medical guidance through an online consultation.",
   },
   {
     name: "Dr. Hilary Cabatana",
     specialty: "General Practitioner",
     fee: "₱400",
-    image: "/images/drhilary.png",
+    image: "/images/drmike.png",
     bio: "Speak with Dr. Cabatana about everyday health concerns, preventive care, and personalized follow-up guidance online.",
   },
 ];
@@ -186,6 +188,9 @@ export default function LandingPage({
     []
   );
   const [doctorIdx, setDoctorIdx] = useState(0);
+  const [doctorsPage, setDoctorsPage] = useState(0);
+  const totalDoctorPages = Math.ceil(DOCTORS.length / 3);
+  const visibleDoctors = DOCTORS.slice(doctorsPage * 3, doctorsPage * 3 + 3);
   const [locationFilter, setLocationFilter] = useState("All");
   const [openFaq, setOpenFaq] = useState<number | null>(0);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -608,6 +613,102 @@ export default function LandingPage({
         </div>
       </section>
 
+      {/* ================= ACCEPTED PAYMENT METHODS ================= */}
+      <section className="border-t border-[#0F2D4A]/6 bg-[#F3FAFF] py-14">
+        <ScrollReveal className="mx-auto max-w-[1100px] px-5 lg:px-8">
+          <div className="text-center">
+            <span className="text-[11px] font-bold tracking-widest text-[#008B8B] uppercase">
+              Convenient &amp; Secure Payments
+            </span>
+            <h2 className="mt-2 font-[family-name:var(--font-space-grotesk)] text-2xl font-semibold tracking-tight text-[#0F2D4A] sm:text-3xl">
+              Accepted Payment Methods
+            </h2>
+            <p className="mx-auto mt-2 max-w-xl text-sm text-[#61727A]">
+              Pay smoothly for your online consultations and medical certificates
+              using your preferred Philippine banking or e-wallet option.
+            </p>
+          </div>
+
+          <div className="mt-8 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            <div className="flex items-center gap-3.5 rounded-2xl border border-[#0F2D4A]/10 bg-white p-4 shadow-[0_4px_16px_-2px_rgba(11,59,83,0.06)] transition hover:-translate-y-0.5 hover:shadow-[0_10px_24px_-4px_rgba(15,45,74,0.1)]">
+              <div className="flex h-12 w-16 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-[#E2ECEF] bg-white p-1.5">
+                <Image
+                  src="/images/payments/direct-banking.jpg"
+                  alt="PESONet and InstaPay Direct Banking"
+                  width={60}
+                  height={40}
+                  className="h-full w-full object-contain"
+                />
+              </div>
+              <div>
+                <p className="text-sm font-bold text-[#0F2D4A]">
+                  Direct Banking
+                </p>
+                <p className="text-xs text-[#61727A]">
+                  InstaPay &amp; PESONet transfer
+                </p>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-3.5 rounded-2xl border border-[#0F2D4A]/10 bg-white p-4 shadow-[0_4px_16px_-2px_rgba(11,59,83,0.06)] transition hover:-translate-y-0.5 hover:shadow-[0_10px_24px_-4px_rgba(15,45,74,0.1)]">
+              <div className="flex h-12 w-16 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-[#E2ECEF] bg-white p-1.5">
+                <Image
+                  src="/images/payments/gcash.png"
+                  alt="GCash"
+                  width={56}
+                  height={36}
+                  className="h-full w-full object-contain"
+                />
+              </div>
+              <div>
+                <p className="text-sm font-bold text-[#0F2D4A]">GCash</p>
+                <p className="text-xs text-[#61727A]">
+                  Fast mobile e-wallet payment
+                </p>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-3.5 rounded-2xl border border-[#0F2D4A]/10 bg-white p-4 shadow-[0_4px_16px_-2px_rgba(11,59,83,0.06)] transition hover:-translate-y-0.5 hover:shadow-[0_10px_24px_-4px_rgba(15,45,74,0.1)]">
+              <div className="flex h-12 w-16 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-[#D4F6FB] bg-[#00F0FF]">
+                <Image
+                  src="/images/payments/gotyme.png"
+                  alt="GoTyme Bank"
+                  width={60}
+                  height={40}
+                  className="h-full w-full object-cover"
+                />
+              </div>
+              <div>
+                <p className="text-sm font-bold text-[#0F2D4A]">GoTyme Bank</p>
+                <p className="text-xs text-[#61727A]">
+                  Instant GoTyme transfer
+                </p>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-3.5 rounded-2xl border border-[#0F2D4A]/10 bg-white p-4 shadow-[0_4px_16px_-2px_rgba(11,59,83,0.06)] transition hover:-translate-y-0.5 hover:shadow-[0_10px_24px_-4px_rgba(15,45,74,0.1)]">
+              <div className="flex h-12 w-16 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-[#E2ECEF] bg-white p-1">
+                <Image
+                  src="/images/payments/cards.png"
+                  alt="Credit and Debit Cards"
+                  width={56}
+                  height={36}
+                  className="h-full w-full object-contain"
+                />
+              </div>
+              <div>
+                <p className="text-sm font-bold text-[#0F2D4A]">
+                  Credit / Debit Cards
+                </p>
+                <p className="text-xs text-[#61727A]">
+                  Visa &amp; Mastercard accepted
+                </p>
+              </div>
+            </div>
+          </div>
+        </ScrollReveal>
+      </section>
+
       {/* ================= 3. SERVICES SECTION ================= */}
       <section id="services" className="bg-[#F8FAFC] py-16 lg:py-20">
         <ScrollReveal className="mx-auto max-w-[1200px] px-5 lg:px-8">
@@ -741,7 +842,7 @@ export default function LandingPage({
               },
               {
                 step: "03",
-                title: "Pick a 15-Min Slot",
+                title: "Choose Your Appointment",
                 desc: "Choose Chat or Video at least 1 hour ahead and attach any lab results.",
               },
               {
@@ -777,21 +878,53 @@ export default function LandingPage({
       {/* ================= 5. MEET OUR DOCTORS ================= */}
       <section id="doctors" className="bg-[#F3FAFF] py-16 lg:py-20">
         <ScrollReveal className="mx-auto max-w-[1200px] px-5 lg:px-8">
-          <div>
-            <span className="text-[11px] font-bold tracking-widest text-[#008B8B] uppercase">
-              Medical Team
-            </span>
-            <h2 className="mt-2 font-[family-name:var(--font-space-grotesk)] text-3xl font-semibold tracking-tight text-[#0F2D4A] sm:text-4xl">
-              Meet our doctors.
-            </h2>
-            <p className="mt-2 text-sm text-[#61727A]">
-              PRC-licensed physicians ready for online and clinic
-              consultations.
-            </p>
+          <div className="flex flex-wrap items-end justify-between gap-4">
+            <div>
+              <span className="text-[11px] font-bold tracking-widest text-[#008B8B] uppercase">
+                Medical Team
+              </span>
+              <h2 className="mt-2 font-[family-name:var(--font-space-grotesk)] text-3xl font-semibold tracking-tight text-[#0F2D4A] sm:text-4xl">
+                Meet our doctors.
+              </h2>
+              <p className="mt-2 text-sm text-[#61727A]">
+                PRC-licensed physicians ready for online and clinic
+                consultations.
+              </p>
+            </div>
+
+            {totalDoctorPages > 1 && (
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() =>
+                    setDoctorsPage((p) =>
+                      p === 0 ? totalDoctorPages - 1 : p - 1
+                    )
+                  }
+                  aria-label="Previous doctors"
+                  className="flex h-10 w-10 items-center justify-center rounded-full border border-[#0F2D4A]/15 bg-white text-[#0F2D4A] shadow-2xs transition hover:border-[#006B5F] hover:text-[#006B5F]"
+                >
+                  <ChevronLeft className="h-4 w-4" />
+                </button>
+                <span className="px-2 text-xs font-bold text-[#0F2D4A]">
+                  {doctorsPage + 1} / {totalDoctorPages}
+                </span>
+                <button
+                  type="button"
+                  onClick={() =>
+                    setDoctorsPage((p) => (p + 1) % totalDoctorPages)
+                  }
+                  aria-label="Next doctors"
+                  className="flex h-10 w-10 items-center justify-center rounded-full border border-[#0F2D4A]/15 bg-white text-[#0F2D4A] shadow-2xs transition hover:border-[#006B5F] hover:text-[#006B5F]"
+                >
+                  <ChevronRight className="h-4 w-4" />
+                </button>
+              </div>
+            )}
           </div>
 
           <div className="mt-9 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
-            {DOCTORS.map((doc) => (
+            {visibleDoctors.map((doc) => (
               <div
                 key={doc.name}
                 className="flex flex-col justify-between rounded-2xl border border-[#0F2D4A]/8 bg-white p-5 shadow-[0_4px_16px_-2px_rgba(11,59,83,0.06)] transition hover:-translate-y-0.5 hover:shadow-[0_10px_28px_-4px_rgba(15,45,74,0.1)]"
@@ -1147,102 +1280,6 @@ export default function LandingPage({
         </ScrollReveal>
       </section>
 
-      {/* ================= 10. ACCEPTED PAYMENT METHODS ================= */}
-      <section className="border-t border-[#0F2D4A]/6 bg-[#F3FAFF] py-14">
-        <ScrollReveal className="mx-auto max-w-[1100px] px-5 lg:px-8">
-          <div className="text-center">
-            <span className="text-[11px] font-bold tracking-widest text-[#008B8B] uppercase">
-              Convenient &amp; Secure Payments
-            </span>
-            <h2 className="mt-2 font-[family-name:var(--font-space-grotesk)] text-2xl font-semibold tracking-tight text-[#0F2D4A] sm:text-3xl">
-              Accepted Payment Methods
-            </h2>
-            <p className="mx-auto mt-2 max-w-xl text-sm text-[#61727A]">
-              Pay smoothly for your online consultations and medical certificates
-              using your preferred Philippine banking or e-wallet option.
-            </p>
-          </div>
-
-          <div className="mt-8 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            <div className="flex items-center gap-3.5 rounded-2xl border border-[#0F2D4A]/10 bg-white p-4 shadow-[0_4px_16px_-2px_rgba(11,59,83,0.06)] transition hover:-translate-y-0.5 hover:shadow-[0_10px_24px_-4px_rgba(15,45,74,0.1)]">
-              <div className="flex h-12 w-16 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-[#E2ECEF] bg-white p-1.5">
-                <Image
-                  src="/images/payments/direct-banking.jpg"
-                  alt="PESONet and InstaPay Direct Banking"
-                  width={60}
-                  height={40}
-                  className="h-full w-full object-contain"
-                />
-              </div>
-              <div>
-                <p className="text-sm font-bold text-[#0F2D4A]">
-                  Direct Banking
-                </p>
-                <p className="text-xs text-[#61727A]">
-                  InstaPay &amp; PESONet transfer
-                </p>
-              </div>
-            </div>
-
-            <div className="flex items-center gap-3.5 rounded-2xl border border-[#0F2D4A]/10 bg-white p-4 shadow-[0_4px_16px_-2px_rgba(11,59,83,0.06)] transition hover:-translate-y-0.5 hover:shadow-[0_10px_24px_-4px_rgba(15,45,74,0.1)]">
-              <div className="flex h-12 w-16 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-[#E2ECEF] bg-white p-1.5">
-                <Image
-                  src="/images/payments/gcash.png"
-                  alt="GCash"
-                  width={56}
-                  height={36}
-                  className="h-full w-full object-contain"
-                />
-              </div>
-              <div>
-                <p className="text-sm font-bold text-[#0F2D4A]">GCash</p>
-                <p className="text-xs text-[#61727A]">
-                  Fast mobile e-wallet payment
-                </p>
-              </div>
-            </div>
-
-            <div className="flex items-center gap-3.5 rounded-2xl border border-[#0F2D4A]/10 bg-white p-4 shadow-[0_4px_16px_-2px_rgba(11,59,83,0.06)] transition hover:-translate-y-0.5 hover:shadow-[0_10px_24px_-4px_rgba(15,45,74,0.1)]">
-              <div className="flex h-12 w-16 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-[#D4F6FB] bg-[#00F0FF]">
-                <Image
-                  src="/images/payments/gotyme.png"
-                  alt="GoTyme Bank"
-                  width={60}
-                  height={40}
-                  className="h-full w-full object-cover"
-                />
-              </div>
-              <div>
-                <p className="text-sm font-bold text-[#0F2D4A]">GoTyme Bank</p>
-                <p className="text-xs text-[#61727A]">
-                  Instant GoTyme transfer
-                </p>
-              </div>
-            </div>
-
-            <div className="flex items-center gap-3.5 rounded-2xl border border-[#0F2D4A]/10 bg-white p-4 shadow-[0_4px_16px_-2px_rgba(11,59,83,0.06)] transition hover:-translate-y-0.5 hover:shadow-[0_10px_24px_-4px_rgba(15,45,74,0.1)]">
-              <div className="flex h-12 w-16 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-[#E2ECEF] bg-white p-1">
-                <Image
-                  src="/images/payments/cards.png"
-                  alt="Credit and Debit Cards"
-                  width={56}
-                  height={36}
-                  className="h-full w-full object-contain"
-                />
-              </div>
-              <div>
-                <p className="text-sm font-bold text-[#0F2D4A]">
-                  Credit / Debit Cards
-                </p>
-                <p className="text-xs text-[#61727A]">
-                  Visa &amp; Mastercard accepted
-                </p>
-              </div>
-            </div>
-          </div>
-        </ScrollReveal>
-      </section>
-
       {/* ================= 11. CONTACT US ================= */}
       <section
         id="contact"
@@ -1262,12 +1299,12 @@ export default function LandingPage({
                 Send us a message and our support team will reply promptly.
               </p>
 
-              <div className="mt-6 space-y-3 text-xs text-[#43474d]">
+              <div className="mt-6 space-y-3.5 font-[family-name:var(--font-space-grotesk)] text-sm text-[#43474d]">
                 <a
                   href="mailto:support@padahealth.ph"
-                  className="flex items-center gap-2.5 font-semibold text-[#0F2D4A] hover:text-[#006B5F]"
+                  className="flex items-center gap-3 font-semibold tracking-tight text-[#0F2D4A] transition hover:text-[#006B5F]"
                 >
-                  <span className="flex h-8 w-8 items-center justify-center overflow-hidden rounded-lg border border-[#DCE7EC] bg-white p-1">
+                  <span className="flex h-9 w-9 items-center justify-center overflow-hidden rounded-xl border border-[#DCE7EC] bg-white p-1.5 shadow-2xs">
                     <Image
                       src="/images/socials/gmail.jpg"
                       alt="Email"
@@ -1278,42 +1315,8 @@ export default function LandingPage({
                   </span>
                   <span>support@padahealth.ph</span>
                 </a>
-                <a
-                  href="https://www.facebook.com/profile.php?id=61594163729655"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="flex items-center gap-2.5 font-semibold text-[#0F2D4A] hover:text-[#006B5F]"
-                >
-                  <span className="flex h-8 w-8 items-center justify-center overflow-hidden rounded-lg border border-[#DCE7EC] bg-white p-1">
-                    <Image
-                      src="/images/socials/facebook.png"
-                      alt="Facebook"
-                      width={24}
-                      height={24}
-                      className="h-5 w-5 rounded-full object-cover"
-                    />
-                  </span>
-                  <span>PADA Health on Facebook</span>
-                </a>
-                <a
-                  href="https://www.instagram.com/mainpadahealth/"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="flex items-center gap-2.5 font-semibold text-[#0F2D4A] hover:text-[#006B5F]"
-                >
-                  <span className="flex h-8 w-8 items-center justify-center overflow-hidden rounded-lg border border-[#DCE7EC] bg-white p-1">
-                    <Image
-                      src="/images/socials/instagram.jpg"
-                      alt="Instagram"
-                      width={24}
-                      height={24}
-                      className="h-5 w-5 rounded-xs object-cover"
-                    />
-                  </span>
-                  <span>@mainpadahealth on Instagram</span>
-                </a>
-                <div className="flex items-center gap-2.5">
-                  <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#E5F6FF] text-[#0F2D4A]">
+                <div className="flex items-center gap-3 font-medium text-[#3C5C6E]">
+                  <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#E5F6FF] text-[#0F2D4A]">
                     <Smartphone className="h-4 w-4" />
                   </span>
                   <span>24/7 Patient Care &amp; Clinic Support</span>
@@ -1551,38 +1554,6 @@ export default function LandingPage({
               <li className="pt-1.5">
                 <div className="flex flex-wrap items-center gap-2">
                   <a
-                    href="https://www.facebook.com/profile.php?id=61594163729655"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    aria-label="PADA Health Facebook"
-                    className="inline-flex items-center gap-2 rounded-xl border border-[#0F2D4A]/12 bg-[#F8FBFD] px-3 py-1.5 text-xs font-semibold text-[#0F2D4A] transition hover:border-[#006B5F] hover:bg-white hover:text-[#006B5F]"
-                  >
-                    <Image
-                      src="/images/socials/facebook.png"
-                      alt="Facebook"
-                      width={18}
-                      height={18}
-                      className="h-4.5 w-4.5 rounded-full object-cover"
-                    />
-                    <span>Facebook</span>
-                  </a>
-                  <a
-                    href="https://www.instagram.com/mainpadahealth/"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    aria-label="PADA Health Instagram"
-                    className="inline-flex items-center gap-2 rounded-xl border border-[#0F2D4A]/12 bg-[#F8FBFD] px-3 py-1.5 text-xs font-semibold text-[#0F2D4A] transition hover:border-[#006B5F] hover:bg-white hover:text-[#006B5F]"
-                  >
-                    <Image
-                      src="/images/socials/instagram.jpg"
-                      alt="Instagram"
-                      width={18}
-                      height={18}
-                      className="h-4.5 w-4.5 rounded-sm object-cover"
-                    />
-                    <span>Instagram</span>
-                  </a>
-                  <a
                     href="mailto:support@padahealth.ph"
                     aria-label="Email PADA Health"
                     className="inline-flex items-center gap-2 rounded-xl border border-[#0F2D4A]/12 bg-[#F8FBFD] px-3 py-1.5 text-xs font-semibold text-[#0F2D4A] transition hover:border-[#006B5F] hover:bg-white hover:text-[#006B5F]"
@@ -1602,65 +1573,7 @@ export default function LandingPage({
           </div>
         </div>
 
-        {/* Accepted Payments Strip in Footer */}
-        <div className="mx-auto mt-10 max-w-[1200px] px-5 lg:px-8">
-          <div className="flex flex-col items-center justify-between gap-4 rounded-2xl border border-[#0F2D4A]/8 bg-[#F8FBFD] px-5 py-4 sm:flex-row">
-            <div>
-              <p className="text-[11px] font-bold tracking-wider text-[#0F2D4A] uppercase">
-                Accepted Payment Methods
-              </p>
-              <p className="text-xs text-[#61727A]">
-                Direct Banking (InstaPay / PESONet), GCash, GoTyme Bank &amp; Cards
-              </p>
-            </div>
-            <div className="flex flex-wrap items-center justify-center gap-2.5">
-              <div className="flex h-9 items-center gap-1.5 rounded-xl border border-[#DCE7EC] bg-white px-2.5 shadow-2xs">
-                <Image
-                  src="/images/payments/direct-banking.jpg"
-                  alt="PESONet and InstaPay"
-                  width={56}
-                  height={24}
-                  className="h-6 w-auto object-contain"
-                />
-              </div>
-              <div className="flex h-9 items-center gap-1.5 rounded-xl border border-[#DCE7EC] bg-white px-2.5 shadow-2xs">
-                <Image
-                  src="/images/payments/gcash.png"
-                  alt="GCash"
-                  width={24}
-                  height={24}
-                  className="h-5.5 w-5.5 object-contain"
-                />
-                <span className="text-[11px] font-bold text-[#0F2D4A]">
-                  GCash
-                </span>
-              </div>
-              <div className="flex h-9 items-center gap-1.5 rounded-xl border border-[#DCE7EC] bg-[#00F0FF] px-2.5 shadow-2xs">
-                <Image
-                  src="/images/payments/gotyme.png"
-                  alt="GoTyme Bank"
-                  width={48}
-                  height={24}
-                  className="h-6 w-auto object-contain"
-                />
-              </div>
-              <div className="flex h-9 items-center gap-1.5 rounded-xl border border-[#DCE7EC] bg-white px-2.5 shadow-2xs">
-                <Image
-                  src="/images/payments/cards.png"
-                  alt="Credit / Debit Cards"
-                  width={32}
-                  height={24}
-                  className="h-5.5 w-auto object-contain"
-                />
-                <span className="text-[11px] font-bold text-[#0F2D4A]">
-                  Cards
-                </span>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <div className="mx-auto mt-6 flex max-w-[1200px] flex-col items-center justify-between gap-3 border-t border-[#0F2D4A]/8 px-5 pt-6 text-[11px] text-[#61727A] sm:flex-row lg:px-8">
+        <div className="mx-auto mt-10 flex max-w-[1200px] flex-col items-center justify-between gap-3 border-t border-[#0F2D4A]/8 px-5 pt-6 text-[11px] text-[#61727A] sm:flex-row lg:px-8">
           <span>© 2026 PADA Health. All rights reserved.</span>
           <div className="flex items-center gap-4">
             <Link href="/privacy" className="hover:text-[#006B5F]">
@@ -1669,36 +1582,6 @@ export default function LandingPage({
             <Link href="/terms" className="hover:text-[#006B5F]">
               Terms &amp; Conditions
             </Link>
-            <a
-              href="https://www.facebook.com/profile.php?id=61594163729655"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-1.5 hover:text-[#006B5F]"
-            >
-              <Image
-                src="/images/socials/facebook.png"
-                alt="Facebook"
-                width={14}
-                height={14}
-                className="h-3.5 w-3.5 rounded-full object-cover"
-              />
-              <span>Facebook</span>
-            </a>
-            <a
-              href="https://www.instagram.com/mainpadahealth/"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-1.5 hover:text-[#006B5F]"
-            >
-              <Image
-                src="/images/socials/instagram.jpg"
-                alt="Instagram"
-                width={14}
-                height={14}
-                className="h-3.5 w-3.5 rounded-xs object-cover"
-              />
-              <span>Instagram</span>
-            </a>
           </div>
         </div>
       </footer>

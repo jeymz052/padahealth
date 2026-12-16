@@ -44,7 +44,7 @@
         jsonb_build_object(
           'role', 'doctor',
           'full_name', 'Mike Mangulabnan',
-          'avatar_url', '/images/drmike.png'
+          'avatar_url', '/images/drhilary.png'
         ),
         now(),
         now()
@@ -54,7 +54,7 @@
     update public.profiles
     set role = 'doctor',
         full_name = 'Mike Mangulabnan',
-        avatar_url = coalesce(avatar_url, '/images/drmike.png'),
+        avatar_url = coalesce(avatar_url, '/images/drhilary.png'),
         is_active = true
     where id = v_mike_id;
 
@@ -117,7 +117,7 @@
         jsonb_build_object(
           'role', 'doctor',
           'full_name', 'Hilary Cabatana',
-          'avatar_url', '/images/drhilary.png'
+          'avatar_url', '/images/drmike.png'
         ),
         now(),
         now()
@@ -127,7 +127,7 @@
     update public.profiles
     set role = 'doctor',
         full_name = 'Hilary Cabatana',
-        avatar_url = coalesce(avatar_url, '/images/drhilary.png'),
+        avatar_url = coalesce(avatar_url, '/images/drmike.png'),
         is_active = true
     where id = v_hilary_id;
 
