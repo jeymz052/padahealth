@@ -14,6 +14,7 @@ import {
 import type {
   ConsultationTypeOption,
   DoctorOption,
+  PaymentMethodOption,
 } from "@/lib/types/dashboard";
 import {
   ArrowRight,
@@ -177,10 +178,12 @@ const FAQS = [
 export default function LandingPage({
   doctors = [],
   consultationTypes = [],
+  paymentMethods = [],
   medCertFee = 200,
 }: {
   doctors?: DoctorOption[];
   consultationTypes?: ConsultationTypeOption[];
+  paymentMethods?: PaymentMethodOption[];
   medCertFee?: number;
 }) {
   const [dateOptions, setDateOptions] = useState<DateOption[]>([]);
@@ -1601,11 +1604,12 @@ export default function LandingPage({
             <BookingWizard
               doctors={doctors}
               consultationTypes={consultationTypes}
+              paymentMethods={paymentMethods}
               medCertFee={medCertFee}
               initialDateOverride={selectedDate}
               initialTimeOverride={selectedTime}
               onClose={() => setBookingModalOpen(false)}
-              onSuccess={() => setBookingModalOpen(false)}
+              onSuccess={() => {}}
             />
           </div>
         </div>

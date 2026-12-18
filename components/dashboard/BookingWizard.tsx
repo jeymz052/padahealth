@@ -100,7 +100,10 @@ export default function BookingWizard({
   const [selectedDate, setSelectedDate] = useState<string>("");
   const [selectedTime, setSelectedTime] = useState<string>("");
 
-  // Step 4: Reason for Consultation + Attachments
+  // Step 4: Reason for Consultation + Attachments (+ Guest Contact Info)
+  const [guestFullName, setGuestFullName] = useState("");
+  const [guestEmail, setGuestEmail] = useState("");
+  const [guestMobile, setGuestMobile] = useState("");
   const [chiefComplaint, setChiefComplaint] = useState("");
   const [symptoms, setSymptoms] = useState("");
   const [symptomDuration, setSymptomDuration] = useState("");
@@ -118,7 +121,6 @@ export default function BookingWizard({
   const [qrZoomOpen, setQrZoomOpen] = useState(false);
 
   useEffect(() => {
-    if (isGuest) return;
     supabase
       .from("payment_methods")
       .select(
@@ -134,7 +136,7 @@ export default function BookingWizard({
           );
         }
       });
-  }, [isGuest, supabase]);
+  }, [supabase]);
 
   // Restore saved draft (and any guest/landing handoff) on mount
   useEffect(() => {
@@ -291,9 +293,23 @@ export default function BookingWizard({
       );
       return;
     }
-    if (step === 4 && !chiefComplaint.trim()) {
-      setError("Please enter your main complaint before continuing.");
-      return;
+    if (step === 4) {
+      if (isGuest) {
+        if (!guestFullName.trim() || !guestEmail.trim() || !guestMobile.trim()) {
+          setError(
+            "Please enter your full name, email address, and mobile number so we can send your booking updates."
+          );
+          return;
+        }
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(guestEmail.trim())) {
+          setError("Please enter a valid email address.");
+          return;
+        }
+      }
+      if (!chiefComplaint.trim()) {
+        setError("Please enter your main complaint before continuing.");
+        return;
+      }
     }
     setStep((prev) => (prev < 5 ? ((prev + 1) as 1 | 2 | 3 | 4 | 5) : prev));
   };
@@ -333,6 +349,77 @@ export default function BookingWizard({
         doctorMode === "next_available" ||
         !selectedDoctorId ||
         (selectedDoctor ? !selectedDoctor.is_available : false);
+
+      if (isGuest) {
+        const fd = new FormData();
+        fd.append("fullName", guestFullName.trim());
+        fd.append("email", guestEmail.trim().toLowerCase());
+        fd.append("mobileNumber", guestMobile.trim());
+        fd.append("consultationType", consultationType);
+        fd.append("method", method);
+        fd.append("scheduledAt", selectedSlotObj.iso);
+        fd.append("isNextAvailable", String(isNextAvail));
+        if (!isNextAvail && selectedDoctorId) {
+          fd.append("doctorId", selectedDoctorId);
+        }
+        fd.append("chiefComplaint", chiefComplaint.trim());
+        if (symptoms.trim()) fd.append("symptoms", symptoms.trim());
+        if (symptomDuration.trim()) {
+          fd.append("symptomDuration", symptomDuration.trim());
+        }
+        if (medicalHistory.trim()) {
+          fd.append("medicalHistory", medicalHistory.trim());
+        }
+        fd.append("requestMedCert", String(requestMedCert));
+        fd.append("baseFee", String(baseFee));
+        fd.append("medCertFee", String(requestMedCert ? medCertFee : 0));
+        if (selectedPaymentMethod?.id) {
+          fd.append("paymentMethodId", selectedPaymentMethod.id);
+        }
+        if (selectedPaymentMethod?.name) {
+          fd.append("paymentMethodName", selectedPaymentMethod.name);
+        }
+        if (paymentReference.trim()) {
+          fd.append("paymentReference", paymentReference.trim());
+        }
+        if (paymentProofFile) {
+          fd.append("paymentProof", paymentProofFile);
+        }
+        for (const f of files) {
+          fd.append("attachments", f);
+        }
+
+        const res = await fetch("/api/booking/guest", {
+          method: "POST",
+          body: fd,
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok || !data.appointment) {
+          setError(
+            data.error || "Could not submit booking. Please try again."
+          );
+          setSubmitting(false);
+          return;
+        }
+
+        try {
+          localStorage.removeItem("pada_pending_booking");
+          localStorage.removeItem("pada_guest_booking_draft");
+          localStorage.removeItem(draftKey);
+        } catch {
+          // ignore
+        }
+
+        const createdRow = data.appointment as AppointmentRow;
+        trackMetaEvent("Schedule", {
+          params: {
+            content_name: consultationType,
+          },
+        });
+        setConfirmedAppointment(createdRow);
+        onSuccess(createdRow);
+        return;
+      }
 
       let uploadedProofPath: string | null = null;
       if (paymentProofFile) {
@@ -610,19 +697,77 @@ export default function BookingWizard({
             </div>
           </div>
 
-          <button
-            type="button"
-            onClick={() => {
-              if (onClose) {
-                onClose();
-              } else {
-                window.location.assign("/dashboard/patient");
-              }
-            }}
-            className="mt-6 rounded-xl bg-[#0D3B55] px-6 py-2.5 text-sm font-semibold text-white transition hover:opacity-95"
-          >
-            Go to My Appointments
-          </button>
+          {isGuest ? (
+            <div className="mx-auto mt-5 max-w-md space-y-3">
+              <div className="rounded-xl border border-[#DCE7EC] bg-[#F8FBFD] p-4 text-left text-xs">
+                <p className="font-bold text-[#0D3B55]">
+                  Optional: Manage Appointments &amp; Download Records
+                </p>
+                <p className="mt-1 leading-relaxed text-[#587482]">
+                  We&apos;ve sent your booking details to{" "}
+                  <span className="font-semibold text-[#0D3B55]">
+                    {guestEmail}
+                  </span>
+                  . You can sign in or create an account anytime with this email
+                  to track your appointment, message clinic staff, or download
+                  your prescriptions and medical certificate—not required to
+                  complete your consultation.
+                </p>
+                <div className="mt-3 flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      window.location.assign(
+                        `/auth?next=/dashboard/patient/appointments`
+                      )
+                    }
+                    className="rounded-xl bg-[#0D3B55] px-4 py-2 text-xs font-semibold text-white transition hover:opacity-95"
+                  >
+                    Sign In to Portal
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      window.location.assign(
+                        `/auth?mode=signup&next=/dashboard/patient/appointments`
+                      )
+                    }
+                    className="rounded-xl border border-[#138A72] bg-white px-4 py-2 text-xs font-semibold text-[#138A72] transition hover:bg-[#E6F7EE]"
+                  >
+                    Create Account
+                  </button>
+                </div>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => {
+                  if (onClose) {
+                    onClose();
+                  } else {
+                    window.location.assign("/");
+                  }
+                }}
+                className="w-full rounded-xl border border-[#DCE7EC] bg-white px-6 py-2.5 text-xs font-semibold text-[#4F6D7A] transition hover:bg-[#F4F8FA]"
+              >
+                Done · Continue as Guest
+              </button>
+            </div>
+          ) : (
+            <button
+              type="button"
+              onClick={() => {
+                if (onClose) {
+                  onClose();
+                } else {
+                  window.location.assign("/dashboard/patient");
+                }
+              }}
+              className="mt-6 rounded-xl bg-[#0D3B55] px-6 py-2.5 text-sm font-semibold text-white transition hover:opacity-95"
+            >
+              Go to My Appointments
+            </button>
+          )}
         </div>
       ) : (
         <>
@@ -831,6 +976,55 @@ export default function BookingWizard({
           {/* ================= STEP 4: REASON & ATTACHMENTS ================= */}
           {step === 4 && (
             <div className="space-y-3">
+              {isGuest && (
+                <div className="rounded-xl border border-[#DCE7EC] bg-[#F8FBFD] p-3.5 space-y-2.5">
+                  <p className="text-xs font-bold text-[#0D3B55]">
+                    Your Contact Details (No Account Required)
+                  </p>
+                  <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
+                    <div>
+                      <label className="mb-1 block text-[11px] font-semibold text-[#0D3B55]">
+                        Full Name <span className="text-red-500">*</span>
+                      </label>
+                      <input
+                        type="text"
+                        required
+                        value={guestFullName}
+                        onChange={(e) => setGuestFullName(e.target.value)}
+                        placeholder="Juan Dela Cruz"
+                        className="w-full rounded-xl border border-[#C6D8E1] bg-white px-3 py-2 text-xs text-[#0D3B55] outline-none focus:border-[#138A72]"
+                      />
+                    </div>
+                    <div>
+                      <label className="mb-1 block text-[11px] font-semibold text-[#0D3B55]">
+                        Email Address <span className="text-red-500">*</span>
+                      </label>
+                      <input
+                        type="email"
+                        required
+                        value={guestEmail}
+                        onChange={(e) => setGuestEmail(e.target.value)}
+                        placeholder="you@example.com"
+                        className="w-full rounded-xl border border-[#C6D8E1] bg-white px-3 py-2 text-xs text-[#0D3B55] outline-none focus:border-[#138A72]"
+                      />
+                    </div>
+                    <div>
+                      <label className="mb-1 block text-[11px] font-semibold text-[#0D3B55]">
+                        Mobile Number <span className="text-red-500">*</span>
+                      </label>
+                      <input
+                        type="tel"
+                        required
+                        value={guestMobile}
+                        onChange={(e) => setGuestMobile(e.target.value)}
+                        placeholder="09XX XXX XXXX"
+                        className="w-full rounded-xl border border-[#C6D8E1] bg-white px-3 py-2 text-xs text-[#0D3B55] outline-none focus:border-[#138A72]"
+                      />
+                    </div>
+                  </div>
+                </div>
+              )}
+
               <div>
                 <label className="mb-1 block text-xs font-semibold text-[#0D3B55]">
                   Main Complaint <span className="text-red-500">*</span>
@@ -974,87 +1168,8 @@ export default function BookingWizard({
                 </div>
               </div>
 
-              {/* Payment Method Selection & QR Code (or Guest Sign-In Gate) */}
-              {isGuest ? (
-                <div className="rounded-xl border border-[#CBEEDB] bg-[#F7FCFA] p-5 text-center">
-                  <Wallet className="mx-auto h-7 w-7 text-[#138A72]" />
-                  <h3 className="mt-2 text-sm font-bold text-[#0D3B55]">
-                    Sign in or Create an Account to Complete Payment
-                  </h3>
-                  <p className="mx-auto mt-1 max-w-md text-xs text-[#4F6D7A]">
-                    Your booking details are saved. Sign in or register to
-                    proceed directly to Step 5 payment (₱
-                    {totalFee.toLocaleString()}).
-                  </p>
-                  <div className="mt-4 flex flex-wrap items-center justify-center gap-3">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        try {
-                          localStorage.setItem(
-                            "pada_guest_booking_draft",
-                            JSON.stringify({
-                              step: 5,
-                              consultationType,
-                              requestMedCert,
-                              doctorMode,
-                              selectedDoctorId,
-                              method,
-                              selectedDate,
-                              selectedTime,
-                              chiefComplaint,
-                              symptoms,
-                              symptomDuration,
-                              medicalHistory,
-                            })
-                          );
-                        } catch {
-                          // ignore
-                        }
-                        window.location.assign(
-                          "/auth?next=/dashboard/patient/book"
-                        );
-                      }}
-                      className="rounded-xl border border-[#0D3B55] bg-white px-5 py-2.5 text-xs font-semibold text-[#0D3B55] transition hover:bg-[#F3F8FA]"
-                    >
-                      Sign In
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        try {
-                          localStorage.setItem(
-                            "pada_guest_booking_draft",
-                            JSON.stringify({
-                              step: 5,
-                              consultationType,
-                              requestMedCert,
-                              doctorMode,
-                              selectedDoctorId,
-                              method,
-                              selectedDate,
-                              selectedTime,
-                              chiefComplaint,
-                              symptoms,
-                              symptomDuration,
-                              medicalHistory,
-                            })
-                          );
-                        } catch {
-                          // ignore
-                        }
-                        window.location.assign(
-                          "/auth?mode=signup&next=/dashboard/patient/book"
-                        );
-                      }}
-                      className="rounded-xl bg-[#138A72] px-5 py-2.5 text-xs font-semibold text-white transition hover:bg-[#0F715D]"
-                    >
-                      Create Account &amp; Pay
-                    </button>
-                  </div>
-                </div>
-              ) : (
-                <div className="rounded-xl border border-[#CBEEDB] bg-[#F7FCFA] p-4">
+              {/* Payment Method Selection & QR Code */}
+              <div className="rounded-xl border border-[#CBEEDB] bg-[#F7FCFA] p-4">
                   <div className="mb-3 flex items-center gap-2">
                     <Wallet className="h-4 w-4 text-[#138A72]" />
                     <h3 className="text-sm font-bold text-[#0D3B55]">
@@ -1213,7 +1328,6 @@ export default function BookingWizard({
                     </div>
                   )}
                 </div>
-              )}
             </div>
           )}
 
@@ -1247,7 +1361,7 @@ export default function BookingWizard({
                 <span>Next Step</span>
                 <ArrowRight className="h-3.5 w-3.5" />
               </button>
-            ) : !isGuest ? (
+            ) : (
               <button
                 type="button"
                 onClick={handleSubmit}
@@ -1257,7 +1371,7 @@ export default function BookingWizard({
                 {submitting && <Loader2 className="h-4 w-4 animate-spin" />}
                 <span>Submit Payment &amp; Book</span>
               </button>
-            ) : null}
+            )}
           </div>
         </>
       )}

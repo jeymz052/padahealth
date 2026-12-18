@@ -4,6 +4,7 @@ import LandingPage from "@/components/landing/LandingPage";
 import type {
   ConsultationTypeOption,
   DoctorOption,
+  PaymentMethodOption,
 } from "@/lib/types/dashboard";
 
 const FALLBACK_TYPES: ConsultationTypeOption[] = [
@@ -40,6 +41,7 @@ const FALLBACK_TYPES: ConsultationTypeOption[] = [
 async function HomeContent() {
   let doctors: DoctorOption[] = [];
   let consultationTypes: ConsultationTypeOption[] = FALLBACK_TYPES;
+  let paymentMethods: PaymentMethodOption[] = [];
   let medCertFee = 200;
 
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -50,7 +52,7 @@ async function HomeContent() {
       auth: { autoRefreshToken: false, persistSession: false },
     });
 
-    const [{ data: docs }, { data: types }, { data: settings }] =
+    const [{ data: docs }, { data: types }, { data: settings }, { data: methods }] =
       await Promise.all([
         supabase
           .from("doctor_profiles")
@@ -77,10 +79,18 @@ async function HomeContent() {
           .select("medical_certificate_fee")
           .eq("id", 1)
           .maybeSingle(),
+        supabase
+          .from("payment_methods")
+          .select(
+            "id, name, account_name, account_number, instructions, qr_code_url, is_active, sort_order"
+          )
+          .eq("is_active", true)
+          .order("sort_order", { ascending: true }),
       ]);
 
     if (docs?.length) doctors = docs as unknown as DoctorOption[];
     if (types?.length) consultationTypes = types as ConsultationTypeOption[];
+    if (methods?.length) paymentMethods = methods as PaymentMethodOption[];
     if (settings?.medical_certificate_fee != null) {
       medCertFee = Number(settings.medical_certificate_fee);
     }
@@ -90,6 +100,7 @@ async function HomeContent() {
     <LandingPage
       doctors={doctors}
       consultationTypes={consultationTypes}
+      paymentMethods={paymentMethods}
       medCertFee={medCertFee}
     />
   );
