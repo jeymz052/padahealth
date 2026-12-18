@@ -699,21 +699,44 @@ export default function BookingWizard({
 
           {isGuest ? (
             <div className="mx-auto mt-5 max-w-md space-y-3">
-              <div className="rounded-xl border border-[#DCE7EC] bg-[#F8FBFD] p-4 text-left text-xs">
-                <p className="font-bold text-[#0D3B55]">
-                  Optional: Manage Appointments &amp; Download Records
+              <div className="rounded-xl border border-[#DCE7EC] bg-[#F8FBFD] p-5 text-left text-xs">
+                <p className="text-sm font-bold text-[#0D3B55]">
+                  Complete Your PADA Health Account Setup
                 </p>
-                <p className="mt-1 leading-relaxed text-[#587482]">
-                  We&apos;ve sent your booking details to{" "}
-                  <span className="font-semibold text-[#0D3B55]">
-                    {guestEmail}
-                  </span>
-                  . You can sign in or create an account anytime with this email
-                  to track your appointment, message clinic staff, or download
-                  your prescriptions and medical certificate—not required to
-                  complete your consultation.
+                <p className="mt-1.5 leading-relaxed text-[#4F6D7A]">
+                  Create your free account to easily manage your appointment and
+                  access your medical records.
                 </p>
-                <div className="mt-3 flex flex-wrap gap-2">
+
+                <p className="mt-3 font-semibold text-[#0D3B55]">
+                  With your account, you can:
+                </p>
+                <ul className="mt-1.5 list-disc space-y-1 pl-4 text-[#4F6D7A]">
+                  <li>Track your appointment status and confirmation.</li>
+                  <li>Message our clinic staff anytime.</li>
+                  <li>Download your prescriptions and medical certificates.</li>
+                  <li>View and manage your past and upcoming appointments.</li>
+                </ul>
+
+                <p className="mt-3 text-[11px] leading-relaxed text-[#587482]">
+                  Your booking has already been submitted. Creating an account
+                  makes managing your healthcare easier.
+                </p>
+
+                <button
+                  type="button"
+                  onClick={() =>
+                    window.location.assign(
+                      `/auth?mode=signup&next=/dashboard/patient/appointments`
+                    )
+                  }
+                  className="mt-4 w-full rounded-xl bg-[#0D3B55] px-4 py-2.5 text-center text-xs font-bold tracking-wide text-white uppercase transition hover:opacity-95"
+                >
+                  Create Your Free Account
+                </button>
+
+                <p className="mt-2.5 text-center text-[11px] text-[#587482]">
+                  Already have an account?{" "}
                   <button
                     type="button"
                     onClick={() =>
@@ -721,22 +744,11 @@ export default function BookingWizard({
                         `/auth?next=/dashboard/patient/appointments`
                       )
                     }
-                    className="rounded-xl bg-[#0D3B55] px-4 py-2 text-xs font-semibold text-white transition hover:opacity-95"
+                    className="font-semibold text-[#138A72] underline hover:text-[#0D3B55]"
                   >
-                    Sign In to Portal
+                    Sign in
                   </button>
-                  <button
-                    type="button"
-                    onClick={() =>
-                      window.location.assign(
-                        `/auth?mode=signup&next=/dashboard/patient/appointments`
-                      )
-                    }
-                    className="rounded-xl border border-[#138A72] bg-white px-4 py-2 text-xs font-semibold text-[#138A72] transition hover:bg-[#E6F7EE]"
-                  >
-                    Create Account
-                  </button>
-                </div>
+                </p>
               </div>
 
               <button
