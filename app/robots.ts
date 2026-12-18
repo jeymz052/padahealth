@@ -9,7 +9,7 @@ export default function robots(): MetadataRoute.Robots {
     rules: [
       {
         userAgent: "*",
-        allow: ["/", "/auth", "/privacy", "/terms"],
+        allow: ["/", "/auth", "/privacy", "/terms", "/data-deletion"],
         disallow: ["/dashboard/", "/api/"],
       },
     ],
