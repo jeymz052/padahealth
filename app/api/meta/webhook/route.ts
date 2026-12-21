@@ -7,8 +7,36 @@ import {
   type ChatbotHistoryItem,
 } from "@/lib/chatbot/engine";
 
-// Lightweight in-memory conversation history per Meta PSID for multi-turn AI context
+// Lightweight in-memory conversation history & first name cache per Meta PSID
 const metaSenderHistory = new Map<string, ChatbotHistoryItem[]>();
+const metaSenderFirstNames = new Map<string, string>();
+
+async function fetchMetaSenderFirstName(
+  senderId: string
+): Promise<string | undefined> {
+  const cached = metaSenderFirstNames.get(senderId);
+  if (cached) return cached;
+
+  const pageAccessToken = process.env.META_PAGE_ACCESS_TOKEN?.trim();
+  if (!pageAccessToken) return undefined;
+
+  try {
+    const res = await fetch(
+      `https://graph.facebook.com/v21.0/${encodeURIComponent(senderId)}?fields=first_name&access_token=${encodeURIComponent(pageAccessToken)}`,
+      { signal: AbortSignal.timeout(4000) }
+    );
+    if (!res.ok) return undefined;
+    const data = (await res.json()) as { first_name?: string };
+    const firstName = data.first_name?.trim();
+    if (firstName) {
+      metaSenderFirstNames.set(senderId, firstName);
+      return firstName;
+    }
+  } catch {
+    // Optional personalization only
+  }
+  return undefined;
+}
 
 interface MetaMessagingEvent {
   sender?: { id?: string };
@@ -53,6 +81,15 @@ function verifyMetaSignature(rawBody: string, signatureHeader: string | null) {
   );
 }
 
+function formatMetaQuickReply(title: string): string {
+  const lower = title.toLowerCase();
+  if (lower.includes("service")) return "Services & Rates";
+  if (lower.includes("cost") || lower.includes("much")) return "Consultation Cost";
+  if (lower.includes("book")) return "How to Book";
+  if (lower.includes("meta") || lower.includes("messenger")) return "Inquire Here";
+  return title.slice(0, 20);
+}
+
 async function sendMetaMessengerReply(
   recipientId: string,
   text: string,
@@ -67,7 +104,7 @@ async function sendMetaMessengerReply(
 
   const formattedQuickReplies = quickReplies.slice(0, 3).map((title) => ({
     content_type: "text",
-    title: title.slice(0, 20),
+    title: formatMetaQuickReply(title),
     payload: title,
   }));
 
@@ -81,7 +118,7 @@ async function sendMetaMessengerReply(
             buttons: [
               {
                 type: "web_url",
-                url: `${SITE_URL}/auth?mode=signup`,
+                url: `${SITE_URL}/?book=1`,
                 title: "Book on PADA Health",
                 webview_height_ratio: "full",
               },
@@ -179,8 +216,14 @@ export async function POST(request: Request) {
 
         if (!incomingText) continue;
 
+        const firstName = await fetchMetaSenderFirstName(senderId);
         const history = metaSenderHistory.get(senderId) ?? [];
-        const reply = await generateChatbotReply(incomingText, "meta", history);
+        const reply = await generateChatbotReply(
+          incomingText,
+          "meta",
+          history,
+          firstName
+        );
         metaSenderHistory.set(senderId, [
           ...history.slice(-6),
           { role: "user", content: incomingText },

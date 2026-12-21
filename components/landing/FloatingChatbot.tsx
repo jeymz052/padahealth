@@ -22,7 +22,11 @@ interface ChatMessage {
   showMetaLink?: boolean;
 }
 
-export default function FloatingChatbot() {
+export default function FloatingChatbot({
+  onOpenBooking,
+}: {
+  onOpenBooking?: () => void;
+}) {
   const [open, setOpen] = useState(false);
   const [showTeaser, setShowTeaser] = useState(true);
   const [input, setInput] = useState("");
@@ -171,15 +175,28 @@ export default function FloatingChatbot() {
                   <p>{msg.text}</p>
                   {(msg.showBookLink || msg.showMetaLink) && (
                     <div className="mt-2 flex flex-wrap items-center gap-3">
-                      {msg.showBookLink && (
-                        <Link
-                          href="/auth"
-                          className="inline-flex items-center gap-1 font-semibold text-[#006B5F] underline"
-                        >
-                          <span>Book a consultation</span>
-                          <ArrowRight className="h-3 w-3" />
-                        </Link>
-                      )}
+                      {msg.showBookLink &&
+                        (onOpenBooking ? (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setOpen(false);
+                              onOpenBooking();
+                            }}
+                            className="inline-flex items-center gap-1 font-semibold text-[#006B5F] underline"
+                          >
+                            <span>Book a consultation</span>
+                            <ArrowRight className="h-3 w-3" />
+                          </button>
+                        ) : (
+                          <Link
+                            href="/?book=1"
+                            className="inline-flex items-center gap-1 font-semibold text-[#006B5F] underline"
+                          >
+                            <span>Book a consultation</span>
+                            <ArrowRight className="h-3 w-3" />
+                          </Link>
+                        ))}
                       {msg.showMetaLink && (
                         <a
                           href={META_MESSENGER_URL}

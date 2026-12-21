@@ -206,6 +206,12 @@ export default function LandingPage({
     const today = getTodayDateString();
     setDateOptions(generateDateOptions(60));
     setSelectedDate(today);
+    if (
+      typeof window !== "undefined" &&
+      new URLSearchParams(window.location.search).get("book") === "1"
+    ) {
+      setBookingModalOpen(true);
+    }
   }, []);
 
   useEffect(() => {
@@ -1616,7 +1622,7 @@ export default function LandingPage({
         </div>
       )}
 
-      <FloatingChatbot />
+      <FloatingChatbot onOpenBooking={() => setBookingModalOpen(true)} />
     </div>
   );
 }

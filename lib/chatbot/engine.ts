@@ -86,15 +86,27 @@ export const PADA_AI_TRAINING_PROMPT = `You are the official PADA Health AI Care
 7. Medical Safety:
    - NEVER diagnose or prescribe in chat. For emergencies (chest pain, severe bleeding, difficulty breathing, unconsciousness), tell the user to go to the nearest ER or call emergency services immediately.`;
 
+function isTagalogOrTaglish(text: string): boolean {
+  const q = text.toLowerCase();
+  return /\b(paano|pano|magkano|hm|saan|san|may|meron|po|opo|kayo|mo|ka|ba|pwede|pede|sino|mga|oras|gaano|katagal|bayad|reseta|pacheck|pa-check|hirap|kamusta|kumusta|salamat|gusto|kailangan|naman|lang|din|rin|dito|yan|yun|ung|yung|at|ng|niyo|nyo|ko|kami)\b/.test(
+    q
+  );
+}
+
 /**
  * Rule-based + intent-aware in-house response engine (no emojis, under 500 chars).
- * Used as an instant fallback when no external LLM key is configured or reachable.
+ * Automatically matches English or Taglish and greets with the user's first name when available.
  */
 export function getInHouseBotReply(
   input: string,
-  channel: "web" | "meta" = "web"
+  channel: "web" | "meta" = "web",
+  userName?: string
 ): ChatbotReply {
   const q = input.toLowerCase().trim();
+  const isTL = isTagalogOrTaglish(q);
+  const firstName = userName?.trim();
+  const hiPrefix = firstName ? `Hi ${firstName}!` : "Hi!";
+  const surePrefix = firstName ? `Sure, ${firstName}!` : "Sure!";
 
   if (
     q.includes("emergency") ||
@@ -106,14 +118,18 @@ export function getInHouseBotReply(
     q.includes("unconscious")
   ) {
     return {
-      text: "If you are experiencing a medical emergency, please go to the nearest emergency room or call emergency services immediately. Our online consultations are for non-emergency care only.",
+      text: isTL
+        ? "Kung emergency po ito, pumunta na agad sa pinakamalapit na ER o tumawag sa emergency services. For non-emergency care lang po ang online consultations namin."
+        : "If you are experiencing a medical emergency, please go to the nearest emergency room or call emergency services immediately. Our online consultations are for non-emergency care only.",
       quickReplies: ["What services do you offer?", "How do I book?"],
     };
   }
 
   if (q.includes("hmo") || q.includes("insurance") || q.includes("philhealth")) {
     return {
-      text: `Currently we do not accept HMO or insurance yet, but we are working on it. You can still book an affordable consult anytime at ${SITE_URL} (₱400 GP, ₱800 Specialist).`,
+      text: isTL
+        ? `${hiPrefix} Sa ngayon hindi pa kami tumatanggap ng HMO o insurance, pero ginagawa na namin itong possible soon. Pwede ka pa rin mag-book anytime sa ${SITE_URL} (₱400 GP, ₱800 Specialist).`
+        : `Currently we do not accept HMO or insurance yet, but we are working on it. You can still book an affordable consult anytime at ${SITE_URL} (₱400 GP, ₱800 Specialist).`,
       showBookLink: true,
       quickReplies: ["How much does it cost?", "How do I book?"],
     };
@@ -121,7 +137,9 @@ export function getInHouseBotReply(
 
   if (q.includes("pre-employment") || q.includes("pre employment") || q.includes("fit to work")) {
     return {
-      text: `We offer fit-to-work and pre-employment clinical assessments during your consult (we do not do labs on-site, so it is best if you already have your lab results ready). Book anytime at ${SITE_URL}.`,
+      text: isTL
+        ? `${surePrefix} Nag-o-offer kami ng fit-to-work at pre-employment assessment during consult (wala kaming on-site lab, so mas okay kung ready na ang lab results mo). Book anytime sa ${SITE_URL}.`
+        : `We offer fit-to-work and pre-employment clinical assessments during your consult (we do not do labs on-site, so it is best if you already have your lab results ready). Book anytime at ${SITE_URL}.`,
       showBookLink: true,
       quickReplies: ["How much does it cost?", "How do I book?"],
     };
@@ -129,7 +147,9 @@ export function getInHouseBotReply(
 
   if (q.includes("sick leave") || q.includes("resign") || q.includes("handwritten")) {
     return {
-      text: `Issuance of sick leave or resignation med certs depends on your clinical assessment with the doctor. Digital med certs (+₱200) are sent via email and portal with online verification at ${SITE_URL}/#verify.`,
+      text: isTL
+        ? `${hiPrefix} Depende sa clinical assessment ng doctor kung ma-i-issue ang sick leave o resignation med cert. Digital med certs (+₱200) ay sinesend via email at portal, verifiable sa ${SITE_URL}/#verify.`
+        : `Issuance of sick leave or resignation med certs depends on your clinical assessment with the doctor. Digital med certs (+₱200) are sent via email and portal with online verification at ${SITE_URL}/#verify.`,
       showBookLink: true,
       quickReplies: ["How long do med certs take?", "How do I book?"],
     };
@@ -146,7 +166,9 @@ export function getInHouseBotReply(
     q.includes("license")
   ) {
     return {
-      text: `Yes, PADA Health is 100% legit and uses encryption and secure servers to protect your data. All our doctors are PRC-licensed, and med certs can be verified anytime at ${SITE_URL}/#verify.`,
+      text: isTL
+        ? `${hiPrefix} Yes, 100% legit ang PADA Health at secure at encrypted ang info mo. Lahat ng doctors namin ay PRC-licensed, at verifiable ang med certs online sa ${SITE_URL}/#verify.`
+        : `Yes, PADA Health is 100% legit and uses encryption and secure servers to protect your data. All our doctors are PRC-licensed, and med certs can be verified anytime at ${SITE_URL}/#verify.`,
       showBookLink: true,
       quickReplies: ["How much does it cost?", "How do I book?"],
     };
@@ -159,7 +181,9 @@ export function getInHouseBotReply(
     q.includes("check cert")
   ) {
     return {
-      text: `You can verify a medical certificate anytime at ${SITE_URL}/#verify or by emailing verify@padahealth.ph.`,
+      text: isTL
+        ? `${surePrefix} Pwede mong i-verify ang med cert anytime sa ${SITE_URL}/#verify o mag-email sa verify@padahealth.ph.`
+        : `You can verify a medical certificate anytime at ${SITE_URL}/#verify or by emailing verify@padahealth.ph.`,
       showBookLink: true,
       quickReplies: ["How much does it cost?", "How do I book?"],
     };
@@ -169,10 +193,12 @@ export function getInHouseBotReply(
     q.includes("how long") ||
     q.includes("gaano katagal") ||
     q.includes("rush") ||
-    q.includes("hours") && q.includes("med")
+    (q.includes("hours") && q.includes("med"))
   ) {
     return {
-      text: `After your online consultation, you will usually receive your medical certificate via email and portal within 1 to 3 hours. Book anytime at ${SITE_URL}.`,
+      text: isTL
+        ? `${hiPrefix} Usually within 1 to 3 hours after your consult, matatanggap mo na ang digital med cert mo via email at portal. Book anytime sa ${SITE_URL}.`
+        : `After your online consultation, you will usually receive your medical certificate via email and portal within 1 to 3 hours. Book anytime at ${SITE_URL}.`,
       showBookLink: true,
       quickReplies: ["How much does it cost?", "How do I book?"],
     };
@@ -185,7 +211,9 @@ export function getInHouseBotReply(
     q.includes("change time")
   ) {
     return {
-      text: `You can request a reschedule in your Patient Portal at ${SITE_URL}/auth, or email support@padahealth.ph if you need help with your booking.`,
+      text: isTL
+        ? `${hiPrefix} Pwede ka mag-request ng reschedule sa Patient Portal (${SITE_URL}/auth) o mag-email sa support@padahealth.ph para matulungan ka namin.`
+        : `You can request a reschedule in your Patient Portal at ${SITE_URL}/auth, or email support@padahealth.ph if you need help with your booking.`,
       showBookLink: true,
       showMetaLink: channel === "web",
       quickReplies: ["How do I book?", "Inquire on Meta Messenger"],
@@ -207,7 +235,9 @@ export function getInHouseBotReply(
     q.includes("hilary")
   ) {
     return {
-      text: `Our PRC-licensed GPs (₱400) are Dr. Sangalang, Dr. Alfonso, Dr. Chan, Dr. Mangulabnan, and Dr. Cabatana, plus Specialists (₱800) in Internal Medicine, Pediatrics, and OB-GYN. Pick your doctor or Next Available at ${SITE_URL}.`,
+      text: isTL
+        ? `${hiPrefix} Available ang PRC-licensed GPs namin (₱400): Dr. Sangalang, Dr. Alfonso, Dr. Chan, Dr. Mangulabnan, at Dr. Cabatana, plus Specialists (₱800) in Internal Medicine, Pediatrics, at OB-GYN. Pili na sa ${SITE_URL}.`
+        : `Our PRC-licensed GPs (₱400) are Dr. Sangalang, Dr. Alfonso, Dr. Chan, Dr. Mangulabnan, and Dr. Cabatana, plus Specialists (₱800) in Internal Medicine, Pediatrics, and OB-GYN. Pick your doctor or Next Available at ${SITE_URL}.`,
       showBookLink: true,
       quickReplies: ["How do I book?", "How much does it cost?"],
     };
@@ -225,14 +255,18 @@ export function getInHouseBotReply(
   ) {
     if (channel === "meta") {
       return {
-        text: `Thanks for messaging PADA Health! I can answer your questions about our 24/7 doctors, rates, clinics, and med certs here. Ready to book? Head over to ${SITE_URL} to pick your slot.`,
+        text: isTL
+          ? `${hiPrefix} Thanks sa pag-message sa PADA Health! Pwede kang magtanong dito about doctors, rates, clinics, o med certs. Ready na mag-book? Pumunta lang sa ${SITE_URL}.`
+          : `${hiPrefix} Thanks for messaging PADA Health! I can answer your questions about our 24/7 doctors, rates, clinics, and med certs here. Ready to book? Head over to ${SITE_URL} to pick your slot.`,
         showBookLink: true,
         quickReplies: DEFAULT_QUICK_REPLIES,
       };
     }
 
     return {
-      text: "You can message us on Meta Messenger for quick inquiries, or book your 24/7 online consultation right here on our website.",
+      text: isTL
+        ? `${hiPrefix} Pwede mo rin kami i-message sa Meta Messenger for inquiries, o mag-book directly dito sa website anytime.`
+        : "You can message us on Meta Messenger for quick inquiries, or book your 24/7 online consultation right here on our website.",
       showMetaLink: true,
       showBookLink: true,
       quickReplies: ["How much does it cost?", "How do I book?"],
@@ -245,13 +279,15 @@ export function getInHouseBotReply(
     q.includes("fee") ||
     q.includes("how much") ||
     q.includes("magkano") ||
+    q.includes("hm") ||
     q.includes("bayad") ||
     q.includes("rate")
   ) {
     return {
-      text:
-        channel === "meta"
-          ? `Our online consults are ₱400 for a General Physician, ₱800 for Specialists (Internal Medicine, Pediatrics, OB-GYN), and +₱200 if you need a Medical Certificate. Book 24/7 at ${SITE_URL}.`
+      text: isTL
+        ? `${hiPrefix} Ang online consult rates namin ay ₱400 para sa General Physician (GP), ₱800 para sa Specialists (Internal Medicine, Pediatrics, OB-GYN), at +₱200 kung kailangan ng Medical Certificate. Book anytime sa ${SITE_URL}.`
+        : channel === "meta"
+          ? `${hiPrefix} Our online consults are ₱400 for a General Physician, ₱800 for Specialists (Internal Medicine, Pediatrics, OB-GYN), and +₱200 if you need a Medical Certificate. Book 24/7 at ${SITE_URL}.`
           : "Our online consults are ₱400 for a General Physician, ₱800 for Specialists (Internal Medicine, Pediatrics, OB-GYN), and +₱200 if you need a Medical Certificate.",
       showBookLink: true,
       quickReplies: ["How do I book?", "What services do you offer?"],
@@ -264,14 +300,16 @@ export function getInHouseBotReply(
     q.includes("appointment") ||
     q.includes("slot") ||
     q.includes("paano") ||
+    q.includes("pano") ||
     q.includes("consult") ||
     q.includes("pacheck")
   ) {
     return {
-      text:
-        channel === "meta"
-          ? `You can book 24/7 in 15-minute slots (at least 1 hour ahead) at ${SITE_URL}. Just choose your doctor or Next Available, pick Chat or Video, and confirm your booking.`
-          : "You can book 24/7 in 15-minute intervals (at least 1 hour ahead). Sign in or create an account, choose your doctor or Next Available, and pick Chat or Video.",
+      text: isTL
+        ? `${surePrefix} Pwede ka mag-book online 24/7 (at least 1 hr ahead):\n1. Pumunta sa ${SITE_URL}\n2. Piliin ang service, doctor (o Next Available), date at time\n3. Pumili ng Chat o Video at confirm payment\nReady ka na ba mag-book?`
+        : channel === "meta"
+          ? `${surePrefix} You can book 24/7 in 15-minute slots (at least 1 hour ahead) at ${SITE_URL}. Just choose your doctor or Next Available, pick Chat or Video, and confirm your booking.`
+          : "You can book 24/7 in 15-minute intervals (at least 1 hour ahead). Choose your doctor or Next Available, pick Chat or Video, and confirm your booking.",
       showBookLink: true,
       quickReplies: ["How much does it cost?", "Inquire on Meta Messenger"],
     };
@@ -287,9 +325,10 @@ export function getInHouseBotReply(
     q.includes("reseta")
   ) {
     return {
-      text:
-        channel === "meta"
-          ? `We offer 24/7 Online Consultations via Chat or Video (₱400 GP, ₱800 Specialist), e-Prescriptions, lab requests, and Medical Certificates (+₱200 with online verification). Visit ${SITE_URL} to book.`
+      text: isTL
+        ? `${hiPrefix} Nag-o-offer kami ng 24/7 Online Consultations via Chat o Video (₱400 GP, ₱800 Specialist), e-Prescriptions, lab requests, at verifiable Medical Certificates (+₱200). Book anytime sa ${SITE_URL}.`
+        : channel === "meta"
+          ? `${hiPrefix} We offer 24/7 Online Consultations via Chat or Video (₱400 GP, ₱800 Specialist), e-Prescriptions, lab requests, and Medical Certificates (+₱200 with online verification). Visit ${SITE_URL} to book.`
           : "We offer 24/7 Online Consultations via Chat or Video (₱400 GP, ₱800 Specialist), e-Prescriptions, lab requests, and Medical Certificates (+₱200 with online verification).",
       showBookLink: true,
       quickReplies: ["How much does it cost?", "How do I book?"],
@@ -306,7 +345,9 @@ export function getInHouseBotReply(
     q.includes("pesonet")
   ) {
     return {
-      text: `Payment is made upfront during booking on ${SITE_URL} via Direct Banking (PESONet / InstaPay), GoTyme Bank, or Credit/Debit Cards.`,
+      text: isTL
+        ? `${hiPrefix} Upfront payment po during booking sa ${SITE_URL} via Direct Banking (PESONet / InstaPay), GoTyme Bank, o Credit/Debit Cards.`
+        : `Payment is made upfront during booking on ${SITE_URL} via Direct Banking (PESONet / InstaPay), GoTyme Bank, or Credit/Debit Cards.`,
       showBookLink: true,
       quickReplies: ["How do I book?", "How much does it cost?"],
     };
@@ -319,6 +360,7 @@ export function getInHouseBotReply(
     q.includes("hours") ||
     q.includes("clinic") ||
     q.includes("saan") ||
+    q.includes("san") ||
     q.includes("oras") ||
     q.includes("pampanga") ||
     q.includes("bulacan") ||
@@ -326,7 +368,9 @@ export function getInHouseBotReply(
     q.includes("cebu")
   ) {
     return {
-      text: `Our online consults are open 24/7. Partner clinics: Candaba Medical (Pampanga, T-W-Th-S 6:30AM-3:30PM), DJM Clinic (Bulacan, Tue & Fri 12-4PM), St. Andrews (Sta. Ana, Fri 8AM-12PM), PADA Pharmacy & Clinic (Mexico), PS Clinic (Manila), and Mandaue Medical (Cebu). Book at ${SITE_URL}.`,
+      text: isTL
+        ? `${hiPrefix} Open 24/7 ang online consults namin. Partner clinics: Candaba Medical (Pampanga, T-W-Th-S 6:30AM-3:30PM), DJM Clinic (Bulacan, Tue & Fri 12-4PM), St. Andrews (Sta. Ana, Fri 8AM-12PM), PADA Pharmacy & Clinic (Mexico), PS Clinic (Manila), at Mandaue Medical (Cebu). Book sa ${SITE_URL}.`
+        : `Our online consults are open 24/7. Partner clinics: Candaba Medical (Pampanga, T-W-Th-S 6:30AM-3:30PM), DJM Clinic (Bulacan, Tue & Fri 12-4PM), St. Andrews (Sta. Ana, Fri 8AM-12PM), PADA Pharmacy & Clinic (Mexico), PS Clinic (Manila), and Mandaue Medical (Cebu). Book at ${SITE_URL}.`,
       showBookLink: true,
       quickReplies: ["How do I book?", "What services do you offer?"],
     };
@@ -339,15 +383,18 @@ export function getInHouseBotReply(
     q === "hey" ||
     q.startsWith("hi ") ||
     q.startsWith("hello ") ||
+    q.includes("kamusta") ||
+    q.includes("kumusta") ||
     q.includes("good morning") ||
     q.includes("good afternoon") ||
     q.includes("good evening")
   ) {
     return {
-      text:
-        channel === "meta"
-          ? `Hi! Welcome to PADA Health. Are you here for an online consultation? We are open 24/7 (₱400 GP, ₱800 Specialist, +₱200 Med Cert). Ask me anything or book at ${SITE_URL}.`
-          : "Hi! Are you here for an online consultation? Ask me about our doctors, rates, clinics, or booking, or message us on Meta Messenger for inquiries.",
+      text: isTL
+        ? `${hiPrefix} Welcome sa PADA Health. Nandito ka ba for an online consultation? Open kami 24/7 (₱400 GP, ₱800 Specialist, +₱200 Med Cert). Paano kita matutulungan today?`
+        : channel === "meta"
+          ? `${hiPrefix} Welcome to PADA Health. Are you here for an online consultation? We are open 24/7 (₱400 GP, ₱800 Specialist, +₱200 Med Cert). Ask me anything or book at ${SITE_URL}.`
+          : `${hiPrefix} Are you here for an online consultation? Ask me about our doctors, rates, clinics, or booking, or message us on Meta Messenger for inquiries.`,
       showBookLink: true,
       showMetaLink: channel === "web",
       quickReplies: DEFAULT_QUICK_REPLIES,
@@ -355,10 +402,11 @@ export function getInHouseBotReply(
   }
 
   return {
-    text:
-      channel === "meta"
-        ? `Thanks for reaching out to PADA Health! Are you here for an online consult? Our PRC-licensed doctors are available 24/7 (₱400 GP, ₱800 Specialist, +₱200 Med Cert). Book anytime at ${SITE_URL}.`
-        : "Thanks for reaching out! Our PRC-licensed doctors are available 24/7 (₱400 GP, ₱800 Specialist, +₱200 Med Cert). How can I help you today?",
+    text: isTL
+      ? `${hiPrefix} Salamat sa pag-message sa PADA Health! Nandito ka ba for an online consult? Available 24/7 ang doctors namin (₱400 GP, ₱800 Specialist, +₱200 Med Cert). Paano kita matutulungan today?`
+      : channel === "meta"
+        ? `${hiPrefix} Thanks for reaching out to PADA Health! Are you here for an online consult? Our PRC-licensed doctors are available 24/7 (₱400 GP, ₱800 Specialist, +₱200 Med Cert). Book anytime at ${SITE_URL}.`
+        : `${hiPrefix} Thanks for reaching out! Our PRC-licensed doctors are available 24/7 (₱400 GP, ₱800 Specialist, +₱200 Med Cert). How can I help you today?`,
     showBookLink: true,
     showMetaLink: channel === "web",
     quickReplies: DEFAULT_QUICK_REPLIES,
@@ -366,19 +414,23 @@ export function getInHouseBotReply(
 }
 
 /**
- * Generates a trained AI reply using OpenAI or Gemini (with conversation history),
+ * Generates a trained AI reply using OpenAI or Gemini (with conversation history & user first name),
  * falling back seamlessly to the in-house engine.
  */
 export async function generateChatbotReply(
   input: string,
   channel: "web" | "meta" = "web",
-  history: ChatbotHistoryItem[] = []
+  history: ChatbotHistoryItem[] = [],
+  userName?: string
 ): Promise<ChatbotReply> {
-  const fallback = getInHouseBotReply(input, channel);
+  const fallback = getInHouseBotReply(input, channel, userName);
   const openAiKey = process.env.OPENAI_API_KEY?.trim();
   const geminiKey = process.env.GEMINI_API_KEY?.trim();
 
   const recentHistory = history.slice(-8);
+  const systemPrompt = userName?.trim()
+    ? `${PADA_AI_TRAINING_PROMPT}\n\nCustomer's first name: ${userName.trim()}. Use their first name naturally when it fits (especially on the first reply).`
+    : PADA_AI_TRAINING_PROMPT;
 
   if (openAiKey) {
     try {
@@ -393,7 +445,7 @@ export async function generateChatbotReply(
           temperature: 0.4,
           max_tokens: 220,
           messages: [
-            { role: "system", content: PADA_AI_TRAINING_PROMPT },
+            { role: "system", content: systemPrompt },
             ...recentHistory.map((m) => ({
               role: m.role,
               content: m.content,
@@ -417,9 +469,15 @@ export async function generateChatbotReply(
             quickReplies: fallback.quickReplies,
           };
         }
+      } else {
+        console.error(
+          "[chatbot/openai] non-OK response:",
+          res.status,
+          await res.text().catch(() => "")
+        );
       }
-    } catch {
-      // Fall back to in-house engine
+    } catch (err) {
+      console.error("[chatbot/openai] error:", err);
     }
   }
 
@@ -440,7 +498,7 @@ export async function generateChatbotReply(
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
-            systemInstruction: { parts: [{ text: PADA_AI_TRAINING_PROMPT }] },
+            systemInstruction: { parts: [{ text: systemPrompt }] },
             contents,
             generationConfig: { temperature: 0.4, maxOutputTokens: 220 },
           }),
@@ -463,9 +521,15 @@ export async function generateChatbotReply(
             quickReplies: fallback.quickReplies,
           };
         }
+      } else {
+        console.error(
+          "[chatbot/gemini] non-OK response:",
+          res.status,
+          await res.text().catch(() => "")
+        );
       }
-    } catch {
-      // Fall back to in-house engine
+    } catch (err) {
+      console.error("[chatbot/gemini] error:", err);
     }
   }
 
