@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import ScrollReveal from "@/components/landing/ScrollReveal";
+import FloatingChatbot from "@/components/landing/FloatingChatbot";
 import BookingWizard from "@/components/dashboard/BookingWizard";
 import {
   generate15MinSlots,
@@ -1614,6 +1615,8 @@ export default function LandingPage({
           </div>
         </div>
       )}
+
+      <FloatingChatbot />
     </div>
   );
 }
