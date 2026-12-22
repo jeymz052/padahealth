@@ -88,10 +88,23 @@ export default function FloatingMessengerWidget({
 
   const fileInputRef = useRef<HTMLInputElement>(null);
   const messagesEndRef = useRef<HTMLDivElement>(null);
+  const activeConvChannelRef = useRef<ReturnType<
+    typeof supabase.channel
+  > | null>(null);
   const selectedConvIdRef = useRef<string | null>(selectedConvId);
   useEffect(() => {
     selectedConvIdRef.current = selectedConvId;
   }, [selectedConvId]);
+
+  const switchConversation = useCallback((nextConvId: string | null) => {
+    if (nextConvId === selectedConvIdRef.current) return;
+    selectedConvIdRef.current = nextConvId;
+    setMessages([]);
+    setReadReceipts([]);
+    setPendingFile(null);
+    setLoadingMsgs(Boolean(nextConvId));
+    setSelectedConvId(nextConvId);
+  }, []);
 
   const fetchConversations = useCallback(
     async (autoInitPatient = false) => {
@@ -157,31 +170,58 @@ export default function FloatingMessengerWidget({
   useEffect(() => {
     if (!selectedConvId || !open) return;
     let active = true;
+    const convId = selectedConvId;
     const run = async () => {
-      const res = await fetch(
-        `/api/messenger/conversations/${selectedConvId}/messages?includeBookings=0`,
-        { cache: "no-store" }
-      );
-      if (!active || !res.ok) return;
-      const data = await res.json();
-      setMessages(data.messages ?? []);
-      setReadReceipts(data.readReceipts ?? []);
-      setLoadingMsgs(false);
-      setConversations((prev) => {
-        const next = prev.map((c) =>
-          c.id === selectedConvId ? { ...c, unread_count: 0 } : c
+      try {
+        const res = await fetch(
+          `/api/messenger/conversations/${convId}/messages?includeBookings=0`,
+          { cache: "no-store" }
         );
-        const unread = next.reduce((sum, c) => sum + c.unread_count, 0);
-        setTotalUnread(unread);
-        onUnreadCountChange?.(unread);
-        return next;
-      });
+        if (!active || convId !== selectedConvIdRef.current) return;
+        if (!res.ok) {
+          setLoadingMsgs(false);
+          return;
+        }
+        const data = await res.json();
+        if (!active || convId !== selectedConvIdRef.current) return;
+        setMessages(data.messages ?? []);
+        setReadReceipts(data.readReceipts ?? []);
+        setConversations((prev) => {
+          const next = prev.map((c) =>
+            c.id === convId ? { ...c, unread_count: 0 } : c
+          );
+          const unread = next.reduce((sum, c) => sum + c.unread_count, 0);
+          setTotalUnread(unread);
+          onUnreadCountChange?.(unread);
+          return next;
+        });
+      } finally {
+        if (active && convId === selectedConvIdRef.current) {
+          setLoadingMsgs(false);
+        }
+      }
     };
     run();
     return () => {
       active = false;
     };
   }, [selectedConvId, open, onUnreadCountChange]);
+
+  const fetchActiveMessagesSilent = useCallback(async (convId: string) => {
+    try {
+      const res = await fetch(
+        `/api/messenger/conversations/${convId}/messages?includeBookings=0`,
+        { cache: "no-store" }
+      );
+      if (!res.ok || convId !== selectedConvIdRef.current) return;
+      const data = await res.json();
+      if (convId !== selectedConvIdRef.current) return;
+      setMessages(data.messages ?? []);
+      setReadReceipts(data.readReceipts ?? []);
+    } catch {
+      // Ignore background refresh errors
+    }
+  }, []);
 
   useEffect(() => {
     if (!canUseMessenger) return;
@@ -200,15 +240,7 @@ export default function FloatingMessengerWidget({
             msg.conversation_id === selectedConvIdRef.current &&
             msg.sender_id !== profile.id
           ) {
-            const res = await fetch(
-              `/api/messenger/conversations/${msg.conversation_id}/messages?includeBookings=0`,
-              { cache: "no-store" }
-            );
-            if (res.ok) {
-              const data = await res.json();
-              setMessages(data.messages ?? []);
-              setReadReceipts(data.readReceipts ?? []);
-            }
+            await fetchActiveMessagesSilent(msg.conversation_id);
           }
           fetchConversations(false);
         }
@@ -253,7 +285,94 @@ export default function FloatingMessengerWidget({
     return () => {
       supabase.removeChannel(channel);
     };
-  }, [canUseMessenger, fetchConversations, profile.id, supabase]);
+  }, [
+    canUseMessenger,
+    fetchActiveMessagesSilent,
+    fetchConversations,
+    profile.id,
+    supabase,
+  ]);
+
+  // Broadcast listener for instant message sync with full MessengerView
+  useEffect(() => {
+    if (!canUseMessenger || !selectedConvId || !open) {
+      activeConvChannelRef.current = null;
+      return;
+    }
+
+    const convChannel = supabase
+      .channel(`messenger:typing:${selectedConvId}`)
+      .on("broadcast", { event: "new_message" }, (payload) => {
+        const senderId = payload.payload?.senderId as string | undefined;
+        const convId = payload.payload?.conversationId as string | undefined;
+        if (!convId || senderId === profile.id) return;
+        if (convId === selectedConvIdRef.current) {
+          fetchActiveMessagesSilent(convId);
+        }
+        fetchConversations(false);
+      })
+      .subscribe();
+
+    activeConvChannelRef.current = convChannel;
+
+    return () => {
+      if (activeConvChannelRef.current === convChannel) {
+        activeConvChannelRef.current = null;
+      }
+      supabase.removeChannel(convChannel);
+    };
+  }, [
+    canUseMessenger,
+    fetchActiveMessagesSilent,
+    fetchConversations,
+    open,
+    profile.id,
+    selectedConvId,
+    supabase,
+  ]);
+
+  // Background real-time safety sync
+  useEffect(() => {
+    if (!canUseMessenger) return;
+    const syncNow = () => {
+      if (document.visibilityState !== "visible") return;
+      fetchConversations(false);
+      if (open && selectedConvIdRef.current) {
+        fetchActiveMessagesSilent(selectedConvIdRef.current);
+      }
+    };
+
+    const msgInterval = setInterval(() => {
+      if (
+        document.visibilityState === "visible" &&
+        open &&
+        selectedConvIdRef.current
+      ) {
+        fetchActiveMessagesSilent(selectedConvIdRef.current);
+      }
+    }, 3000);
+
+    const convInterval = setInterval(() => {
+      if (document.visibilityState === "visible") {
+        fetchConversations(false);
+      }
+    }, 5000);
+
+    window.addEventListener("focus", syncNow);
+    document.addEventListener("visibilitychange", syncNow);
+
+    return () => {
+      clearInterval(msgInterval);
+      clearInterval(convInterval);
+      window.removeEventListener("focus", syncNow);
+      document.removeEventListener("visibilitychange", syncNow);
+    };
+  }, [
+    canUseMessenger,
+    fetchActiveMessagesSilent,
+    fetchConversations,
+    open,
+  ]);
 
   useEffect(() => {
     if (open && selectedConvId) {
@@ -327,8 +446,7 @@ export default function FloatingMessengerWidget({
       if (res.ok && data.conversationId) {
         await fetchConversations(false);
         setShowNewChat(false);
-        setLoadingMsgs(true);
-        setSelectedConvId(data.conversationId);
+        switchConversation(data.conversationId);
       }
     } finally {
       setCreatingChat(false);
@@ -383,8 +501,16 @@ export default function FloatingMessengerWidget({
         setDraft("");
         setPendingFile(null);
         if (data.message) {
-          setMessages((prev) => [...prev, data.message as ChatMessageItem]);
+          const sent = data.message as ChatMessageItem;
+          setMessages((prev) =>
+            prev.some((m) => m.id === sent.id) ? prev : [...prev, sent]
+          );
         }
+        activeConvChannelRef.current?.send({
+          type: "broadcast",
+          event: "new_message",
+          payload: { conversationId: selectedConvId, senderId: profile.id },
+        });
         fetchConversations(false);
       }
     } finally {
@@ -633,8 +759,7 @@ export default function FloatingMessengerWidget({
                         key={conv.id}
                         type="button"
                         onClick={() => {
-                          setLoadingMsgs(true);
-                          setSelectedConvId(conv.id);
+                          switchConversation(conv.id);
                         }}
                         className="flex w-full items-center gap-3 px-4 py-3 text-left transition hover:bg-[#F3FAFF]"
                       >
@@ -701,7 +826,7 @@ export default function FloatingMessengerWidget({
                 <div className="flex items-center gap-2 min-w-0">
                   <button
                     type="button"
-                    onClick={() => setSelectedConvId(null)}
+                    onClick={() => switchConversation(null)}
                     className="rounded-full p-1.5 text-emerald-100 hover:bg-white/15"
                     aria-label="Back"
                   >

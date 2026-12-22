@@ -123,6 +123,9 @@ export default function MessengerView({
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const typingTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const activeConvChannelRef = useRef<ReturnType<
+    typeof supabase.channel
+  > | null>(null);
   const activeConvIdRef = useRef<string | null>(activeConvId);
   useEffect(() => {
     activeConvIdRef.current = activeConvId;
@@ -186,8 +189,10 @@ export default function MessengerView({
   }, [loadConversations]);
 
   const loadMessages = useCallback(
-    async (convId: string) => {
-      setLoadingMsgs(true);
+    async (convId: string, silent = false) => {
+      if (!silent) {
+        setLoadingMsgs(true);
+      }
       try {
         const res = await fetch(
           `/api/messenger/conversations/${convId}/messages?includeBookings=${
@@ -195,8 +200,9 @@ export default function MessengerView({
           }`,
           { cache: "no-store" }
         );
-        if (!res.ok) return;
+        if (!res.ok || convId !== activeConvIdRef.current) return;
         const data = await res.json();
+        if (convId !== activeConvIdRef.current) return;
         setMessages(data.messages ?? []);
         setBookings(data.bookings ?? []);
         setReadReceipts(data.readReceipts ?? []);
@@ -204,33 +210,58 @@ export default function MessengerView({
           prev.map((c) => (c.id === convId ? { ...c, unread_count: 0 } : c))
         );
       } finally {
-        setLoadingMsgs(false);
+        if (!silent && convId === activeConvIdRef.current) {
+          setLoadingMsgs(false);
+        }
       }
     },
     [isStaff]
   );
 
+  const switchConversation = useCallback((nextConvId: string | null) => {
+    if (nextConvId === activeConvIdRef.current) return;
+    activeConvIdRef.current = nextConvId;
+    setMessages([]);
+    setBookings([]);
+    setReadReceipts([]);
+    setPendingAttachment(null);
+    setErrorBanner(null);
+    setTypingUser(null);
+    setRightDrawer("none");
+    setLoadingMsgs(Boolean(nextConvId));
+    setActiveConvId(nextConvId);
+  }, []);
+
   useEffect(() => {
     if (!activeConvId) return;
     let active = true;
+    const convId = activeConvId;
     const run = async () => {
-      const res = await fetch(
-        `/api/messenger/conversations/${activeConvId}/messages?includeBookings=${
-          isStaff ? "1" : "0"
-        }`,
-        { cache: "no-store" }
-      );
-      if (!active || !res.ok) return;
-      const data = await res.json();
-      setMessages(data.messages ?? []);
-      setBookings(data.bookings ?? []);
-      setReadReceipts(data.readReceipts ?? []);
-      setLoadingMsgs(false);
-      setConversations((prev) =>
-        prev.map((c) =>
-          c.id === activeConvId ? { ...c, unread_count: 0 } : c
-        )
-      );
+      try {
+        const res = await fetch(
+          `/api/messenger/conversations/${convId}/messages?includeBookings=${
+            isStaff ? "1" : "0"
+          }`,
+          { cache: "no-store" }
+        );
+        if (!active || convId !== activeConvIdRef.current) return;
+        if (!res.ok) {
+          setLoadingMsgs(false);
+          return;
+        }
+        const data = await res.json();
+        if (!active || convId !== activeConvIdRef.current) return;
+        setMessages(data.messages ?? []);
+        setBookings(data.bookings ?? []);
+        setReadReceipts(data.readReceipts ?? []);
+        setConversations((prev) =>
+          prev.map((c) => (c.id === convId ? { ...c, unread_count: 0 } : c))
+        );
+      } finally {
+        if (active && convId === activeConvIdRef.current) {
+          setLoadingMsgs(false);
+        }
+      }
     };
     run();
     return () => {
@@ -261,7 +292,7 @@ export default function MessengerView({
           };
           if (newMsg.conversation_id === activeConvIdRef.current) {
             if (newMsg.sender_id !== profile.id) {
-              loadMessages(newMsg.conversation_id);
+              loadMessages(newMsg.conversation_id, true);
             }
           }
           loadConversations(false);
@@ -307,7 +338,7 @@ export default function MessengerView({
                     : r
                 );
               }
-              loadMessages(rec.conversation_id!);
+              loadMessages(rec.conversation_id!, true);
               return prev;
             });
           }
@@ -320,9 +351,45 @@ export default function MessengerView({
     };
   }, [loadConversations, loadMessages, profile.id, supabase]);
 
-  // Typing indicator channel for active conversation
+  // Background real-time safety sync (ensures instant updates even if a WS event is dropped/filtered)
   useEffect(() => {
-    if (!activeConvId) return;
+    const syncNow = () => {
+      if (document.visibilityState !== "visible") return;
+      loadConversations(false);
+      if (activeConvIdRef.current) {
+        loadMessages(activeConvIdRef.current, true);
+      }
+    };
+
+    const msgInterval = setInterval(() => {
+      if (document.visibilityState === "visible" && activeConvIdRef.current) {
+        loadMessages(activeConvIdRef.current, true);
+      }
+    }, 3000);
+
+    const convInterval = setInterval(() => {
+      if (document.visibilityState === "visible") {
+        loadConversations(false);
+      }
+    }, 5000);
+
+    window.addEventListener("focus", syncNow);
+    document.addEventListener("visibilitychange", syncNow);
+
+    return () => {
+      clearInterval(msgInterval);
+      clearInterval(convInterval);
+      window.removeEventListener("focus", syncNow);
+      document.removeEventListener("visibilitychange", syncNow);
+    };
+  }, [loadConversations, loadMessages]);
+
+  // Typing & live message broadcast channel for active conversation
+  useEffect(() => {
+    if (!activeConvId) {
+      activeConvChannelRef.current = null;
+      return;
+    }
 
     const typingChannel = supabase
       .channel(`messenger:typing:${activeConvId}`)
@@ -334,18 +401,32 @@ export default function MessengerView({
         if (typingTimeoutRef.current) clearTimeout(typingTimeoutRef.current);
         typingTimeoutRef.current = setTimeout(() => setTypingUser(null), 2500);
       })
+      .on("broadcast", { event: "new_message" }, (payload) => {
+        const senderId = payload.payload?.senderId as string | undefined;
+        const convId = payload.payload?.conversationId as string | undefined;
+        if (!convId || senderId === profile.id) return;
+        if (convId === activeConvIdRef.current) {
+          loadMessages(convId, true);
+        }
+        loadConversations(false);
+      })
       .subscribe();
 
+    activeConvChannelRef.current = typingChannel;
+
     return () => {
+      if (activeConvChannelRef.current === typingChannel) {
+        activeConvChannelRef.current = null;
+      }
       setTypingUser(null);
       if (typingTimeoutRef.current) clearTimeout(typingTimeoutRef.current);
       supabase.removeChannel(typingChannel);
     };
-  }, [activeConvId, profile.id, supabase]);
+  }, [activeConvId, loadConversations, loadMessages, profile.id, supabase]);
 
   const emitTyping = () => {
-    if (!activeConvId) return;
-    supabase.channel(`messenger:typing:${activeConvId}`).send({
+    if (!activeConvId || !activeConvChannelRef.current) return;
+    activeConvChannelRef.current.send({
       type: "broadcast",
       event: "typing",
       payload: { userId: profile.id, name: profile.full_name },
@@ -448,8 +529,16 @@ export default function MessengerView({
       setDraft("");
       setPendingAttachment(null);
       if (data.message) {
-        setMessages((prev) => [...prev, data.message as ChatMessageItem]);
+        const sent = data.message as ChatMessageItem;
+        setMessages((prev) =>
+          prev.some((m) => m.id === sent.id) ? prev : [...prev, sent]
+        );
       }
+      activeConvChannelRef.current?.send({
+        type: "broadcast",
+        event: "new_message",
+        payload: { conversationId: activeConvId, senderId: profile.id },
+      });
       loadConversations(false);
     } catch {
       setErrorBanner("Network error while sending message.");
@@ -469,7 +558,7 @@ export default function MessengerView({
       const data = await res.json();
       if (res.ok && data.conversationId) {
         setNewChatOpen(false);
-        setActiveConvId(data.conversationId);
+        switchConversation(data.conversationId);
         await loadConversations(false);
       }
     } finally {
@@ -711,8 +800,7 @@ export default function MessengerView({
                       key={conv.id}
                       type="button"
                       onClick={() => {
-                        setActiveConvId(conv.id);
-                        setRightDrawer("none");
+                        switchConversation(conv.id);
                       }}
                       className={`flex w-full items-start gap-3 px-4 py-3 text-left transition ${
                         isActive
