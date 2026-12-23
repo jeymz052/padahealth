@@ -39,8 +39,10 @@ import {
   Sparkles,
   Star,
   Stethoscope,
+  Users,
   Video,
   X,
+  Zap,
 } from "lucide-react";
 
 const DOCTORS = [
@@ -469,19 +471,37 @@ export default function LandingPage({
           <div className="lg:col-span-7">
             <span className="inline-flex items-center gap-2 rounded-full border border-[#00A896]/25 bg-[#E6F4F1] px-3.5 py-1 text-[11px] font-bold tracking-wider text-[#006B5F] uppercase">
               <span className="h-2 w-2 animate-pulse rounded-full bg-[#10B981]" />
-              24/7 Online &amp; Clinic Care · Philippines
+              24/7 Online Doctor Consultation · Philippines
             </span>
 
             <h1 className="mt-4 font-[family-name:var(--font-space-grotesk)] text-[36px] leading-[1.12] font-bold tracking-[-0.03em] text-[#00182F] sm:text-[52px]">
-              Healthcare.
+              Online Doctor
               <br />
-              Within Reach.
+              Consultations,{" "}
+              <span className="relative inline-block">
+                <span className="relative z-10">Anytime.</span>
+                <svg
+                  aria-hidden="true"
+                  viewBox="0 0 220 14"
+                  fill="none"
+                  className="absolute -bottom-1 left-0 z-0 h-3 w-full text-[#34D399]/60"
+                  preserveAspectRatio="none"
+                >
+                  <path
+                    d="M3 10C60 3 155 2 217 8"
+                    stroke="currentColor"
+                    strokeWidth="6"
+                    strokeLinecap="round"
+                  />
+                </svg>
+              </span>
             </h1>
 
             <p className="mt-4 max-w-xl text-base leading-relaxed text-[#43474D] sm:text-lg">
-              Connect with PRC-licensed General Physicians and Specialists
-              anytime. 15-minute booking slots, digital prescriptions, and
-              verifiable medical certificates.
+              Connect with PRC-licensed General Physicians and Specialists from
+              anywhere in the Philippines. Get professional medical advice,
+              digital prescriptions, and verifiable medical certificates
+              conveniently online.
             </p>
 
             <div className="mt-7 flex flex-wrap items-center gap-3.5">
@@ -491,15 +511,55 @@ export default function LandingPage({
                 className="inline-flex items-center gap-2 rounded-[10px] bg-[#006B5F] px-6 py-3 text-sm font-semibold text-white shadow-[0_6px_20px_rgba(0,107,95,0.22)] transition hover:bg-[#005047]"
               >
                 <Calendar className="h-4 w-4" />
-                <span>Book Online Consultation</span>
+                <span>Book an Online Consultation</span>
+                <ArrowRight className="h-4 w-4" />
               </button>
               <a
                 href="#verify"
                 className="inline-flex items-center gap-2 rounded-[10px] border border-[#006B5F]/35 bg-white px-5 py-3 text-sm font-semibold text-[#006B5F] transition hover:bg-[#E6F4F1]"
               >
                 <ShieldCheck className="h-4 w-4" />
-                <span>Verify Certificate</span>
+                <span>Verify Medical Certificate</span>
               </a>
+            </div>
+
+            <div className="mt-8 grid grid-cols-2 gap-4 sm:grid-cols-4 sm:gap-0">
+              <div className="flex items-center gap-2.5 sm:pr-4">
+                <ShieldCheck className="h-6 w-6 shrink-0 text-[#006B5F]" />
+                <div className="leading-tight">
+                  <p className="text-xs font-bold text-[#0F2D4A]">
+                    PRC-Licensed
+                  </p>
+                  <p className="text-[11px] text-[#4F6D7A]">Doctors</p>
+                </div>
+              </div>
+              <div className="flex items-center gap-2.5 sm:border-l sm:border-[#0F2D4A]/12 sm:px-4">
+                <Zap className="h-6 w-6 shrink-0 text-[#00A896]" />
+                <div className="leading-tight">
+                  <p className="text-xs font-bold text-[#0F2D4A]">
+                    Fast &amp; Convenient
+                  </p>
+                  <p className="text-[11px] text-[#4F6D7A]">
+                    (15-minute slots)
+                  </p>
+                </div>
+              </div>
+              <div className="flex items-center gap-2.5 sm:border-l sm:border-[#0F2D4A]/12 sm:px-4">
+                <Clock className="h-6 w-6 shrink-0 text-[#006B5F]" />
+                <div className="leading-tight">
+                  <p className="text-xs font-bold text-[#0F2D4A]">Open 24/7</p>
+                  <p className="text-[11px] text-[#4F6D7A]">
+                    (Including Weekends)
+                  </p>
+                </div>
+              </div>
+              <div className="flex items-center gap-2.5 sm:border-l sm:border-[#0F2D4A]/12 sm:pl-4">
+                <Users className="h-6 w-6 shrink-0 text-[#006B5F]" />
+                <div className="leading-tight">
+                  <p className="text-xs font-bold text-[#0F2D4A]">Trusted by</p>
+                  <p className="text-[11px] text-[#4F6D7A]">10,000+ Patients</p>
+                </div>
+              </div>
             </div>
           </div>
 
@@ -550,17 +610,12 @@ export default function LandingPage({
                 </div>
               </div>
 
-              <div className="mt-4 rounded-xl bg-[#F3FAFF] p-3.5">
-                <div className="flex items-center justify-between text-xs">
-                  <span className="font-semibold text-[#0F2D4A]">
-                    Online Consultation · Philippines
-                  </span>
-                  <span className="font-bold text-[#006B5F]">
-                    As low as ₱400
-                  </span>
-                </div>
-                <p className="mt-1 text-[11px] text-[#61727A]">
-                  24 Hours · 15-minute intervals · Book at least 1 hour in advance
+              <div className="mt-4">
+                <h2 className="font-[family-name:var(--font-space-grotesk)] text-xl font-bold tracking-tight text-[#00182F]">
+                  Book Your Online Consultation
+                </h2>
+                <p className="mt-1 text-xs text-[#4F6D7A]">
+                  Get medical advice, prescriptions, and medical certificates.
                 </p>
               </div>
 
@@ -607,20 +662,23 @@ export default function LandingPage({
                 </li>
                 <li className="flex items-center gap-2">
                   <CheckCircle2 className="h-4 w-4 shrink-0 text-[#00A896]" />
-                  <span>Digital prescription &amp; Medical Certificates saved</span>
+                  <span>Digital prescription &amp; Medical Certificates</span>
                 </li>
                 <li className="flex items-center gap-2">
                   <CheckCircle2 className="h-4 w-4 shrink-0 text-[#00A896]" />
-                  <span>Verifiable Medical Certificate</span>
+                  <span>
+                    Verifiable and accepted by employers and institutions
+                  </span>
                 </li>
               </ul>
 
               <button
                 type="button"
                 onClick={handleProceedToBooking}
-                className="mt-5 flex w-full items-center justify-center gap-2 rounded-[10px] bg-[#0F2D4A] px-4 py-3 text-sm font-semibold text-white transition hover:bg-[#00182F]"
+                className="mt-5 flex w-full items-center justify-center gap-2 rounded-[10px] bg-[#006B5F] px-4 py-3.5 text-sm font-semibold text-white shadow-[0_6px_20px_rgba(0,107,95,0.22)] transition hover:bg-[#005047]"
               >
-                <span>Proceed to Booking</span>
+                <Calendar className="h-4 w-4" />
+                <span>Book Consultation Now</span>
                 <ArrowRight className="h-4 w-4" />
               </button>
             </div>
