@@ -252,6 +252,7 @@ export async function POST(request: NextRequest) {
     dispatchAppointmentNotification({
       event: "booking_created",
       appointmentId: inserted.id,
+      isGuestBooking: true,
     }).catch(() => {});
 
     return NextResponse.json({

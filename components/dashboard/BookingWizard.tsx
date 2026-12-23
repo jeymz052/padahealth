@@ -652,6 +652,11 @@ export default function BookingWizard({
             appointment will be marked{" "}
             <span className="font-semibold text-[#138A72]">CONFIRMED</span>.
           </p>
+          <p className="mx-auto mt-2 max-w-md text-xs text-[#4F6D7A] sm:text-sm">
+            In the meantime, please create your free account if you haven’t
+            already in order to download your prescription and other medical
+            documents
+          </p>
 
           <div className="mx-auto mt-5 max-w-md rounded-xl border border-[#CBEEDB] bg-[#F4FBF8] p-4 text-left text-xs">
             <div className="flex items-center justify-between border-b border-[#DCECE5] pb-2">
@@ -991,7 +996,7 @@ export default function BookingWizard({
               {isGuest && (
                 <div className="rounded-xl border border-[#DCE7EC] bg-[#F8FBFD] p-3.5 space-y-2.5">
                   <p className="text-xs font-bold text-[#0D3B55]">
-                    Your Contact Details (No Account Required)
+                    Your Contact Details
                   </p>
                   <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
                     <div>

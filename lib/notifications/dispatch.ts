@@ -133,7 +133,9 @@ function buildTargets(
         details: baseDetails,
         ctaLabel: "View My Appointment",
         ctaUrl: patientPortalUrl,
-        smsMessage: `Pada Health: Hi ${patient.full_name}, we received your booking ${appt.appointment_number} for ${formattedSchedule}. We will notify you once payment is verified.`,
+        smsMessage: payload.isGuestBooking
+          ? `Pada Health: Hi ${patient.full_name}, we received your booking ${appt.appointment_number} for ${formattedSchedule}. We will notify you once payment is verified.\n\nIn the meantime, please create your free PADA health account on padahealth.ph in order to download your prescription or medical documents.`
+          : `Pada Health: Hi ${patient.full_name}, we received your booking ${appt.appointment_number} for ${formattedSchedule}. We will notify you once payment is verified.`,
       });
 
       if (doctor) {

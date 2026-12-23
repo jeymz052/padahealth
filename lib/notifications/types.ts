@@ -16,6 +16,8 @@ export interface DispatchNotificationPayload {
   /** Optional extra context for specific events */
   decision?: "approved" | "rejected";
   reason?: string;
+  /** True when submitted via guest booking flow without signing in */
+  isGuestBooking?: boolean;
 }
 
 export interface ChannelSendResult {
