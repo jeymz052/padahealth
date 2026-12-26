@@ -22,6 +22,7 @@ import {
   Stethoscope,
   UserCheck,
   X,
+  XCircle,
 } from "lucide-react";
 
 export interface SecretaryDoctorOption {
@@ -167,6 +168,11 @@ export default function SecretaryBookingsView({
   const [notes, setNotes] = useState("");
   const [consultationLink, setConsultationLink] = useState("");
   const [saving, setSaving] = useState(false);
+  const [cancelTarget, setCancelTarget] = useState<SecretaryBookingRow | null>(
+    null
+  );
+  const [cancelReason, setCancelReason] = useState("");
+  const [cancelError, setCancelError] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<{
     type: "success" | "error";
     text: string;
@@ -287,6 +293,9 @@ export default function SecretaryBookingsView({
     if (nextStatus === "completed" && selected.status !== "completed") {
       payload.completed_at = new Date().toISOString();
     }
+    if (nextStatus === "cancelled" && selected.status !== "cancelled") {
+      payload.cancelled_at = new Date().toISOString();
+    }
 
     const { data: updated, error } = await supabase
       .from("appointments")
@@ -310,27 +319,32 @@ export default function SecretaryBookingsView({
 
     const matchedDoc = doctors.find((d) => d.user_id === assignDoctorId);
     const trimmedLink = consultationLink.trim() || null;
-    setBookings((prev) =>
-      prev.map((b) =>
-        b.id === selected.id
-          ? {
-              ...b,
-              doctor_id: assignDoctorId || null,
-              status: nextStatus,
-              consultation_link: trimmedLink,
-              secretary_notes: notes.trim() || null,
-              doctor: matchedDoc
-                ? {
-                    user_id: matchedDoc.user_id,
-                    specialty: matchedDoc.specialty,
-                    profile: matchedDoc.profile,
-                  }
-                : null,
-            }
-          : b
-      )
-    );
-    setFeedback({ type: "success", text: "Booking updated and assigned." });
+    if (nextStatus === "cancelled") {
+      setBookings((prev) => prev.filter((b) => b.id !== selected.id));
+      setSelected(null);
+    } else {
+      setBookings((prev) =>
+        prev.map((b) =>
+          b.id === selected.id
+            ? {
+                ...b,
+                doctor_id: assignDoctorId || null,
+                status: nextStatus,
+                consultation_link: trimmedLink,
+                secretary_notes: notes.trim() || null,
+                doctor: matchedDoc
+                  ? {
+                      user_id: matchedDoc.user_id,
+                      specialty: matchedDoc.specialty,
+                      profile: matchedDoc.profile,
+                    }
+                  : null,
+              }
+            : b
+        )
+      );
+      setFeedback({ type: "success", text: "Booking updated and assigned." });
+    }
     triggerAppointmentNotification({
       event:
         nextStatus === "cancelled"
@@ -477,6 +491,48 @@ export default function SecretaryBookingsView({
     triggerAppointmentNotification({
       event: "consultation_completed",
       appointmentId: b.id,
+    });
+    router.refresh();
+  };
+
+  const handleCancelBooking = async (b: SecretaryBookingRow) => {
+    setSaving(true);
+    setCancelError(null);
+    const defaultReason =
+      profile.role === "super_admin" || profile.has_admin_access
+        ? "Cancelled by admin"
+        : "Cancelled by secretary";
+    const reasonText = cancelReason.trim() || defaultReason;
+
+    const { data: cancelledRow, error } = await supabase
+      .from("appointments")
+      .update({
+        status: "cancelled",
+        cancelled_at: new Date().toISOString(),
+        cancellation_reason: reasonText,
+      })
+      .eq("id", b.id)
+      .select("id")
+      .maybeSingle();
+
+    setSaving(false);
+    if (error || !cancelledRow) {
+      setCancelError(
+        error?.message ?? "Unable to cancel booking. Please check permissions."
+      );
+      return;
+    }
+
+    setBookings((prev) => prev.filter((item) => item.id !== b.id));
+    if (selected?.id === b.id) setSelected(null);
+    if (detailsRow?.id === b.id) setDetailsRow(null);
+    setCancelTarget(null);
+    setCancelReason("");
+
+    triggerAppointmentNotification({
+      event: "appointment_cancelled",
+      appointmentId: b.id,
+      reason: reasonText,
     });
     router.refresh();
   };
@@ -736,6 +792,21 @@ export default function SecretaryBookingsView({
                     <Stethoscope className="h-3.5 w-3.5" />
                     Confirm / Assign
                   </button>
+                  {b.status !== "cancelled" && (
+                    <button
+                      type="button"
+                      disabled={saving}
+                      onClick={() => {
+                        setCancelTarget(b);
+                        setCancelReason("");
+                        setCancelError(null);
+                      }}
+                      className="inline-flex items-center gap-1.5 rounded-xl border border-red-200 bg-white px-3.5 py-2 text-xs font-semibold text-red-600 transition hover:bg-red-50 disabled:opacity-50"
+                    >
+                      <XCircle className="h-3.5 w-3.5" />
+                      Cancel
+                    </button>
+                  )}
                 </div>
               </div>
             ))
@@ -1234,6 +1305,110 @@ export default function SecretaryBookingsView({
           </div>
         );
       })()}
+
+      {/* CANCEL BOOKING CONFIRMATION MODAL */}
+      {cancelTarget && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+          <div className="w-full max-w-md rounded-2xl border border-[#DCE7EC] bg-white p-6 text-xs shadow-xl">
+            <div className="flex items-start justify-between border-b border-[#EFF5F7] pb-3">
+              <div>
+                <span className="font-mono font-bold text-[#1D9A8E]">
+                  {cancelTarget.appointment_number}
+                </span>
+                <h3 className="mt-0.5 text-base font-bold text-[#0D3B55]">
+                  Cancel Booking?
+                </h3>
+              </div>
+              <button
+                type="button"
+                disabled={saving}
+                onClick={() => {
+                  setCancelTarget(null);
+                  setCancelReason("");
+                  setCancelError(null);
+                }}
+                className="rounded-lg p-1.5 text-[#587482] hover:bg-[#EFF5F7]"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <div className="mt-4 space-y-3">
+              <p className="text-[#4C6B7A]">
+                Are you sure you want to cancel the booking for{" "}
+                <span className="font-semibold text-[#0D3B55]">
+                  {cancelTarget.patient?.full_name ?? "this patient"}
+                </span>{" "}
+                ({formatDateTime(cancelTarget.scheduled_at)})? It will be
+                removed from the All Bookings list.
+              </p>
+
+              {cancelTarget.payment_status === "paid" && (
+                <div className="flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-amber-800">
+                  <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+                  <span>
+                    This booking is currently marked as <strong>paid</strong>{" "}
+                    (₱{Number(cancelTarget.total_amount).toLocaleString()}). It
+                    will still be cancelled and removed from the list.
+                  </span>
+                </div>
+              )}
+
+              <div>
+                <label
+                  htmlFor="cancel-booking-reason"
+                  className="mb-1 block font-semibold text-[#0D3B55]"
+                >
+                  Cancellation Reason (optional)
+                </label>
+                <textarea
+                  id="cancel-booking-reason"
+                  rows={2}
+                  value={cancelReason}
+                  onChange={(e) => setCancelReason(e.target.value)}
+                  placeholder="Enter reason for cancelling this booking..."
+                  className="w-full rounded-xl border border-[#C6D8E1] px-3 py-2 text-xs text-[#0D3B55] outline-none focus:border-red-400"
+                />
+              </div>
+
+              {cancelError && (
+                <div className="flex items-center gap-2 rounded-xl border border-red-200 bg-red-50 px-3 py-2 font-medium text-red-700">
+                  <AlertCircle className="h-4 w-4 shrink-0" />
+                  <span>{cancelError}</span>
+                </div>
+              )}
+            </div>
+
+            <div className="mt-5 flex justify-end gap-2">
+              <button
+                type="button"
+                disabled={saving}
+                onClick={() => {
+                  setCancelTarget(null);
+                  setCancelReason("");
+                  setCancelError(null);
+                }}
+                className="rounded-xl border border-[#DCE7EC] px-4 py-2 font-semibold text-[#4C6B7A] hover:bg-[#F4F8FA]"
+              >
+                Keep Booking
+              </button>
+              <button
+                type="button"
+                disabled={saving}
+                onClick={() => handleCancelBooking(cancelTarget)}
+                className="inline-flex items-center gap-1.5 rounded-xl bg-red-600 px-4 py-2 font-semibold text-white hover:bg-red-700 disabled:opacity-50"
+              >
+                {saving ? (
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                ) : (
+                  <XCircle className="h-3.5 w-3.5" />
+                )}
+                Confirm Cancel
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </DashboardShell>
   );
 }
