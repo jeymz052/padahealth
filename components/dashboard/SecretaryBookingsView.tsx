@@ -108,7 +108,8 @@ type BookingTab =
   | "payment"
   | "reschedule"
   | "assigned"
-  | "completed";
+  | "completed"
+  | "cancelled";
 
 const STATUS_OPTIONS = [
   "pending_confirmation",
@@ -196,12 +197,18 @@ export default function SecretaryBookingsView({
   );
 
   const paymentReviewCount = useMemo(
-    () => bookings.filter((b) => b.payment_status === "for_verification").length,
+    () =>
+      bookings.filter(
+        (b) => b.status !== "cancelled" && b.payment_status === "for_verification"
+      ).length,
     [bookings]
   );
 
   const rescheduleCount = useMemo(
-    () => bookings.filter((b) => b.reschedule_status === "pending").length,
+    () =>
+      bookings.filter(
+        (b) => b.status !== "cancelled" && b.reschedule_status === "pending"
+      ).length,
     [bookings]
   );
 
@@ -210,23 +217,44 @@ export default function SecretaryBookingsView({
     [bookings]
   );
 
+  const cancelledCount = useMemo(
+    () => bookings.filter((b) => b.status === "cancelled").length,
+    [bookings]
+  );
+
+  const activeCount = useMemo(
+    () => bookings.filter((b) => b.status !== "cancelled").length,
+    [bookings]
+  );
+
   const filtered = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     const list = bookings.filter((b) => {
-      if (activeTab === "pending") {
+      if (activeTab === "all") {
+        if (b.status === "cancelled") return false;
+      } else if (activeTab === "pending") {
         if (!["pending_confirmation", "pending_payment"].includes(b.status)) {
           return false;
         }
       } else if (activeTab === "payment") {
-        if (b.payment_status !== "for_verification") return false;
+        if (
+          b.status === "cancelled" ||
+          b.payment_status !== "for_verification"
+        ) {
+          return false;
+        }
       } else if (activeTab === "reschedule") {
-        if (b.reschedule_status !== "pending") return false;
+        if (b.status === "cancelled" || b.reschedule_status !== "pending") {
+          return false;
+        }
       } else if (activeTab === "assigned") {
         if (!["confirmed", "assigned_to_doctor", "ongoing"].includes(b.status)) {
           return false;
         }
       } else if (activeTab === "completed") {
         if (b.status !== "completed") return false;
+      } else if (activeTab === "cancelled") {
+        if (b.status !== "cancelled") return false;
       }
 
       const day = new Intl.DateTimeFormat("en-CA", {
@@ -319,30 +347,29 @@ export default function SecretaryBookingsView({
 
     const matchedDoc = doctors.find((d) => d.user_id === assignDoctorId);
     const trimmedLink = consultationLink.trim() || null;
+    setBookings((prev) =>
+      prev.map((b) =>
+        b.id === selected.id
+          ? {
+              ...b,
+              doctor_id: assignDoctorId || null,
+              status: nextStatus,
+              consultation_link: trimmedLink,
+              secretary_notes: notes.trim() || null,
+              doctor: matchedDoc
+                ? {
+                    user_id: matchedDoc.user_id,
+                    specialty: matchedDoc.specialty,
+                    profile: matchedDoc.profile,
+                  }
+                : null,
+            }
+          : b
+      )
+    );
     if (nextStatus === "cancelled") {
-      setBookings((prev) => prev.filter((b) => b.id !== selected.id));
       setSelected(null);
     } else {
-      setBookings((prev) =>
-        prev.map((b) =>
-          b.id === selected.id
-            ? {
-                ...b,
-                doctor_id: assignDoctorId || null,
-                status: nextStatus,
-                consultation_link: trimmedLink,
-                secretary_notes: notes.trim() || null,
-                doctor: matchedDoc
-                  ? {
-                      user_id: matchedDoc.user_id,
-                      specialty: matchedDoc.specialty,
-                      profile: matchedDoc.profile,
-                    }
-                  : null,
-              }
-            : b
-        )
-      );
       setFeedback({ type: "success", text: "Booking updated and assigned." });
     }
     triggerAppointmentNotification({
@@ -523,7 +550,11 @@ export default function SecretaryBookingsView({
       return;
     }
 
-    setBookings((prev) => prev.filter((item) => item.id !== b.id));
+    setBookings((prev) =>
+      prev.map((item) =>
+        item.id === b.id ? { ...item, status: "cancelled" } : item
+      )
+    );
     if (selected?.id === b.id) setSelected(null);
     if (detailsRow?.id === b.id) setDetailsRow(null);
     setCancelTarget(null);
@@ -569,8 +600,8 @@ export default function SecretaryBookingsView({
         <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
           <PastelStatCard
             title="Total Bookings"
-            value={bookings.length}
-            subtitle="All Time"
+            value={activeCount}
+            subtitle="Active / Done"
             tone="blue"
             icon={<CalendarDays className="h-4 w-4" />}
           />
@@ -601,7 +632,7 @@ export default function SecretaryBookingsView({
           <div className="flex flex-wrap items-center gap-2">
             {(
               [
-                { key: "all", label: "All", count: bookings.length },
+                { key: "all", label: "All", count: activeCount },
                 { key: "pending", label: "Pending", count: pendingCount },
                 {
                   key: "payment",
@@ -623,6 +654,7 @@ export default function SecretaryBookingsView({
                   ).length,
                 },
                 { key: "completed", label: "Completed", count: completedCount },
+                { key: "cancelled", label: "Cancelled", count: cancelledCount },
               ] as const
             ).map((t) => (
               <button

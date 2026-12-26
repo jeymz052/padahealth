@@ -82,7 +82,6 @@ async function SecretaryBookingsContent() {
         )
       `
       )
-      .neq("status", "cancelled")
       .order("scheduled_at", { ascending: false }),
     supabase
       .from("doctor_profiles")
